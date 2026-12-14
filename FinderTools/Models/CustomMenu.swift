@@ -100,7 +100,7 @@ nonisolated struct CustomSelection: Equatable {
     }
 
     init?(request: URL) {
-        guard request.scheme == "findertools", request.host == "menu",
+        guard request.scheme == FinderToolsChannel.scheme, request.host == "menu",
               let query = URLComponents(url: request, resolvingAgainstBaseURL: false)?.queryItems,
               let first = query.first, first.name == "scope", let raw = first.value,
               let scope = MenuScope(rawValue: raw), query.count > 1,

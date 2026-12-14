@@ -15,7 +15,7 @@ nonisolated struct FinderCommand: Equatable {
     let action: Action
 
     init(url: URL) throws {
-        guard url.scheme == "findertools",
+        guard url.scheme == FinderToolsChannel.scheme,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let actionName = components.host else {
             throw ActionValidationError.invalidCommand

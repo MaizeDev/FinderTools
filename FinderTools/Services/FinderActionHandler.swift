@@ -18,7 +18,7 @@ final class FinderActionHandler {
             execute(try FinderCommand(url: commandURL).action)
         } catch {
             logger.error("Ignored an invalid Finder action URL")
-            if commandURL.scheme == "findertools" {
+            if commandURL.scheme == FinderToolsChannel.scheme {
                 ActionAlerts.showError("操作失败", message: error.localizedDescription)
             }
         }

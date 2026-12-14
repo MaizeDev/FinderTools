@@ -43,7 +43,7 @@ nonisolated struct CommandSender {
 
     private func send(action: String, queryItems: [URLQueryItem]) {
         var components = URLComponents()
-        components.scheme = "findertools"
+        components.scheme = FinderToolsChannel.scheme
         components.host = action
         components.queryItems = queryItems
 

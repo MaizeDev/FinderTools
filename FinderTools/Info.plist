@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>FinderTools$(FINDERTOOLS_LABEL)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,10 +22,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.wheat.FinderTools.actions</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).actions</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>findertools</string>
+				<string>findertools$(FINDERTOOLS_VARIANT)</string>
 			</array>
 		</dict>
 	</array>

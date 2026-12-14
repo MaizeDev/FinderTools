@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        let commandURLs = urls.filter { $0.scheme == "findertools" }
+        let commandURLs = urls.filter { $0.scheme == FinderToolsChannel.scheme }
         guard !commandURLs.isEmpty else { return }
 
         receivedFinderActionDuringLaunch = true
@@ -85,7 +85,7 @@ struct FinderToolsApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup("FinderTools", id: "main") {
+        WindowGroup(FinderToolsChannel.name, id: "main") {
             ContentView()
                 .environment(ApplicationCatalog.shared)
         }

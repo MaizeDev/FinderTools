@@ -121,32 +121,26 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
     )
 }
 
-/// 主 App 的 Bundle Identifier。扩展用它在 `menu(for:)` 里判断主 App 是否在运行；
-/// 必须与 FinderTools target 的 `PRODUCT_BUNDLE_IDENTIFIER` 保持一致。
-nonisolated enum FinderToolsBundleIdentifier {
-    static let mainApp = "com.wheat.FinderTools"
-}
-
 /// 主 App 与扩展之间的通知名（C-06）。两边共用一份，避免字符串在两处维护。
 nonisolated enum MenuNotificationName {
     /// 旧协议：整份配置（设置 + 应用目录含图标）。C-06 之后只在启动 /
     /// syncRequest 时补发一次，用来兼容升级前已运行的旧扩展进程和回滚。
     static let legacyConfiguration = Notification.Name(
-        "com.wheat.FinderTools.menuPreferencesDidChange"
+        "\(FinderToolsChannel.appID).menuPreferencesDidChange"
     )
 
     /// 设置段：`newFiles` / `applications`，不含图标。开关变更只发这一条。
     static let settings = Notification.Name(
-        "com.wheat.FinderTools.menuSettingsDidChange"
+        "\(FinderToolsChannel.appID).menuSettingsDidChange"
     )
 
     /// 应用目录段：已启用 App 的完整列表（含 36px PNG 图标）。只在目录刷新后发。
     static let applicationCatalog = Notification.Name(
-        "com.wheat.FinderTools.applicationCatalogDidChange"
+        "\(FinderToolsChannel.appID).applicationCatalogDidChange"
     )
 
     /// 扩展启动时请求主 App 重发配置。
     static let syncRequest = Notification.Name(
-        "com.wheat.FinderTools.menuPreferencesSyncRequest"
+        "\(FinderToolsChannel.appID).menuPreferencesSyncRequest"
     )
 }

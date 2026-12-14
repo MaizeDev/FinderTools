@@ -23,13 +23,13 @@ nonisolated enum MainAppLiveness {
     static func runningHostURL() -> URL? {
         let host = Bundle.main.bundleURL.deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL
-        return NSRunningApplication.runningApplications(withBundleIdentifier: FinderToolsBundleIdentifier.mainApp)
+        return NSRunningApplication.runningApplications(withBundleIdentifier: FinderToolsChannel.appID)
             .first { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == host.path }?.bundleURL
     }
 
     static func isMainAppRunning() -> Bool {
         let applications = NSRunningApplication.runningApplications(
-            withBundleIdentifier: FinderToolsBundleIdentifier.mainApp
+            withBundleIdentifier: FinderToolsChannel.appID
         )
         return applications.contains { !$0.isTerminated }
     }

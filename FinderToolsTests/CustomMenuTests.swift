@@ -3,6 +3,18 @@ import XCTest
 @testable import FinderTools
 
 final class CustomMenuTests: XCTestCase {
+    func testMenuChannelMatchesHostAndRejectsOtherBuild() throws {
+        XCTAssertEqual(Bundle.main.bundleIdentifier, FinderToolsChannel.appID)
+        let handlers = try XCTUnwrap(Bundle.main.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]])
+        XCTAssertEqual(handlers.first?["CFBundleURLSchemes"] as? [String], [FinderToolsChannel.scheme])
+        XCTAssertEqual(MenuNotificationName.settings.rawValue, FinderToolsChannel.appID + ".menuSettingsDidChange")
+        XCTAssertEqual(AutomaticMenu.heartbeat.rawValue, FinderToolsChannel.appID + ".automatic.heartbeat")
+        let other = FinderToolsChannel.isTrial ? "findertools" : "findertools.trial"
+        XCTAssertNil(CustomSelection(request: try XCTUnwrap(URL(string: "\(other)://menu?scope=file&item=/a"))))
+        let command = try XCTUnwrap(URL(string: "\(other)://choose?item=/a"))
+        XCTAssertThrowsError(try FinderCommand(url: command))
+    }
+
     func testPanelSelectionPreservesScopeAndLimits() throws {
         let folder = URL(fileURLWithPath: "/example", isDirectory: true)
         let files = (0..<500).map { folder.appendingPathComponent("\($0).txt") }
@@ -18,7 +30,7 @@ final class CustomMenuTests: XCTestCase {
 
     @MainActor
     func testAppKitMenuUsesVisibleActionsAndRoutesChoice() throws {
-        let url = try XCTUnwrap(URL(string: "findertools://menu?scope=file&item=/a&item=/b"))
+        let url = try XCTUnwrap(URL(string: "\(FinderToolsChannel.scheme)://menu?scope=file&item=/a&item=/b"))
         let selection = try XCTUnwrap(CustomSelection(request: url))
         let layout = CustomLayout(order: ["copyPath", "separator", "copy"], hidden: ["open", "openWith", "info", "trash"])
         let presenter = CustomMenuPresenter()
@@ -32,7 +44,7 @@ final class CustomMenuTests: XCTestCase {
     }
 
     func testSelection() throws {
-        let request = try XCTUnwrap(URL(string: "findertools://menu?scope=file&item=/a%20b&item=/a%26b"))
+        let request = try XCTUnwrap(URL(string: "\(FinderToolsChannel.scheme)://menu?scope=file&item=/a%20b&item=/a%26b"))
         let selection = try XCTUnwrap(CustomSelection(request: request))
         XCTAssertEqual(selection.urls.map(\.path), ["/a b", "/a&b"])
         XCTAssertEqual(selection.scope, .file)
@@ -40,7 +52,7 @@ final class CustomMenuTests: XCTestCase {
                       "scope=file&item=relative", "scope=file&item=/a&item=/a", "scope=file&item=/a/../x",
                       "scope=file&item=/a&action=trash", "scope=file&item=/a%00x",
                       "scope=file" + (0...500).map { "&item=/\($0)" }.joined()] {
-            XCTAssertNil(CustomSelection(request: try XCTUnwrap(URL(string: "findertools://menu?" + query))))
+            XCTAssertNil(CustomSelection(request: try XCTUnwrap(URL(string: "\(FinderToolsChannel.scheme)://menu?" + query))))
         }
     }
 

@@ -25,7 +25,7 @@ final class MenuHelper: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let parent = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        host = NSRunningApplication.runningApplications(withBundleIdentifier: AutomaticMenu.appID).first {
+        host = NSRunningApplication.runningApplications(withBundleIdentifier: FinderToolsChannel.appID).first {
             $0.bundleURL?.standardizedFileURL.path == parent.standardizedFileURL.path
         }
         guard host != nil else { stop(); return }

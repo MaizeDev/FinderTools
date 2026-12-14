@@ -48,7 +48,7 @@ private struct SidebarRow: View {
 private struct SidebarFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label("FinderTools", systemImage: "slider.horizontal.3")
+            Label(FinderToolsChannel.name, systemImage: "slider.horizontal.3")
                 .font(.subheadline.weight(.semibold))
 
             Text("让访达右键菜单更顺手")

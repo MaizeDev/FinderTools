@@ -1,13 +1,21 @@
 import Foundation
 
+/// The side-by-side build has its own preferences, extension, URL handler and
+/// notification names. All three bundles derive their channel from their IDs.
+nonisolated enum FinderToolsChannel {
+    static let isTrial = Bundle.main.bundleIdentifier?.split(separator: ".").contains("trial") == true
+    static let appID = isTrial ? "com.wheat.FinderTools.trial" : "com.wheat.FinderTools"
+    static let scheme = isTrial ? "findertools.trial" : "findertools"
+    static let name = isTrial ? "FinderTools 试用版" : "FinderTools"
+}
+
 /// No paths or menu contents travel over the helper's status channel.
 nonisolated enum AutomaticMenu {
-    static let title = "FinderTools 自定菜单…"
+    static let title = "\(FinderToolsChannel.name) 自定菜单…"
     static let helperPath = "Contents/Helpers/FinderToolsMenuHelper.app"
-    static let appID = "com.wheat.FinderTools"
-    static let heartbeat = Notification.Name("com.wheat.FinderTools.automatic.heartbeat")
-    static let stop = Notification.Name("com.wheat.FinderTools.automatic.stop")
-    static let status = Notification.Name("com.wheat.FinderTools.automatic.status")
+    static let heartbeat = Notification.Name("\(FinderToolsChannel.appID).automatic.heartbeat")
+    static let stop = Notification.Name("\(FinderToolsChannel.appID).automatic.stop")
+    static let status = Notification.Name("\(FinderToolsChannel.appID).automatic.status")
     enum Status: String {
         case waiting, ready, unavailable, missed, opened
         var text: String {
