@@ -50,22 +50,19 @@ struct CustomMenuView: View {
                     .help("选择测试项目并打开可执行操作的菜单，无需启用访达扩展。")
                 Button("重置…") { reset = true }
             }
+            let actions = layout.rows(scope)
             List {
-                ForEach(layout.rows(scope)) { action in
+                ForEach(Array(actions.enumerated()), id: \.element) { index, action in
                     HStack(spacing: 10) {
                         Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
                         Image(systemName: action.symbol).frame(width: 20).foregroundStyle(.tint)
                         Text(action.title)
                         Spacer()
+                        MenuOrderButtons(name: action.title, index: index, count: actions.count, move: move)
                         Toggle(action.title, isOn: visibility(action)).toggleStyle(.switch).labelsHidden()
                             .disabled(action != .separator && layout.visible(scope) == [action])
                     }.padding(.vertical, 4).contentShape(.rect)
-                }.onMove { offsets, destination in
-                    var rows = layout.rows(scope)
-                    rows.move(fromOffsets: offsets, toOffset: destination)
-                    layout.order = rows.map(\.rawValue)
-                    layout.save(scope)
-                }
+                }.onMove(perform: move)
             }.listStyle(.inset).clipShape(.rect(cornerRadius: 10)).id(scope)
             Text("拖动排序，关闭开关隐藏操作。多选时不显示重新命名和制作副本。文件操作沿用文件夹授权。")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -80,6 +77,13 @@ struct CustomMenuView: View {
             Button("取消", role: .cancel) {}
             Button("重置", role: .destructive) { layout = CustomLayout(); layout.save(scope) }
         }
+    }
+
+    private func move(_ offsets: IndexSet, _ destination: Int) {
+        var rows = layout.rows(scope)
+        rows.move(fromOffsets: offsets, toOffset: destination)
+        layout.order = rows.map(\.rawValue)
+        layout.save(scope)
     }
 
     private func tryMenu() {

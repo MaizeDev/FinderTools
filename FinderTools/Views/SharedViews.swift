@@ -156,3 +156,24 @@ struct InfoCard: View {
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
     }
 }
+
+/// The same move operation backs drag-and-drop and single-step adjustments.
+struct MenuOrderButtons: View {
+    let name: String
+    let index: Int
+    let count: Int
+    let move: (IndexSet, Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { move(IndexSet(integer: index), index - 1) } label: {
+                Image(systemName: "chevron.up").frame(width: 20, height: 20)
+            }.disabled(index == 0).help("上移").accessibilityLabel("上移\(name)")
+            Button { move(IndexSet(integer: index), index + 2) } label: {
+                Image(systemName: "chevron.down").frame(width: 20, height: 20)
+            }.disabled(index + 1 == count).help("下移").accessibilityLabel("下移\(name)")
+        }
+        .buttonStyle(.borderless)
+        .controlSize(.small)
+    }
+}

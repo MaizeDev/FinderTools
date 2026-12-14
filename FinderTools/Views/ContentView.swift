@@ -9,18 +9,13 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 第 20 步：登录项未开启时的提示条，放在内容区最上方。
-            // 隐藏时不占空间，各页面内部布局不变。
             LaunchAtLoginHintBar(onOpenSettings: { selection = .general })
-
-            // C-12：改用系统侧边栏与标准标题栏，去掉覆盖在内容上方的透明拖拽层，
-            // 顶部 48pt 内的按钮（例如“打开方式”页的“刷新”）不再被吞点击。
-            NavigationSplitView {
+            // Use a native divider without a second navigation toolbar over the editor.
+            HSplitView {
                 SidebarView(selection: $selection)
-                    .navigationSplitViewColumnWidth(min: 240, ideal: 268, max: 320)
-            } detail: {
+                    .frame(minWidth: 210, idealWidth: 240, maxWidth: 300)
                 detailView
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minWidth: 500, maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(minWidth: 760, minHeight: 500)
         }

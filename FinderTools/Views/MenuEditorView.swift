@@ -86,7 +86,7 @@ struct MenuEditorView: View {
     }
 
     private func rows(_ ids: [String], placement: MenuPlacement) -> some View {
-        ForEach(ids, id: \.self) { id in
+        ForEach(Array(ids.enumerated()), id: \.element) { index, id in
             HStack(spacing: 10) {
                 Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
                 if id == MenuLayout.groupID {
@@ -107,15 +107,20 @@ struct MenuEditorView: View {
                     Button { enable(id, false) } label: { Image(systemName: "eye.slash") }
                         .buttonStyle(.borderless).help("隐藏\(name(id))").accessibilityLabel("隐藏\(name(id))")
                 }
+                MenuOrderButtons(name: name(id), index: index, count: ids.count) {
+                    move(ids, from: $0, to: $1)
+                }
             }
             .padding(.vertical, 6).contentShape(.rect)
         }
-        .onMove { source, destination in
-            var reordered = ids
-            reordered.move(fromOffsets: source, toOffset: destination)
-            layout.replace(context, available: available, moving: ids, with: reordered)
-            FinderMenuPreferences.layout = layout
-        }
+        .onMove { move(ids, from: $0, to: $1) }
+    }
+
+    private func move(_ ids: [String], from source: IndexSet, to destination: Int) {
+        var reordered = ids
+        reordered.move(fromOffsets: source, toOffset: destination)
+        layout.replace(context, available: available, moving: ids, with: reordered)
+        FinderMenuPreferences.layout = layout
     }
 
     private func enable(_ id: String, _ enabled: Bool) {
