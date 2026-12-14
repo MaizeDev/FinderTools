@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ABC100000000000000000001 /* AutomaticMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC100000000000000000000 /* AutomaticMenu.swift */; };
+		ABC100000000000000000002 /* AutomaticMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC100000000000000000000 /* AutomaticMenu.swift */; };
+		ABC100000000000000000003 /* AutomaticMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC100000000000000000000 /* AutomaticMenu.swift */; };
+		ABC10000000000000000000C /* FinderToolsMenuHelper.app in Embed Menu Helper */ = {isa = PBXBuildFile; fileRef = ABC100000000000000000005 /* FinderToolsMenuHelper.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A1000000000000000000000B /* FinderToolsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* FinderToolsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D73DEB9A308CFC1700DFE804 /* ApplicationMenuOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73DEB96308CFC1700DFE804 /* ApplicationMenuOption.swift */; };
 		D73DEB9B308CFC1700DFE804 /* NewFileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73DEB98308CFC1700DFE804 /* NewFileType.swift */; };
@@ -21,6 +25,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		ABC10000000000000000000E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D7C55C43301E2C8C00114D5B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ABC100000000000000000006;
+			remoteInfo = FinderToolsMenuHelper;
+		};
 		A1000000000000000000000C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D7C55C43301E2C8C00114D5B /* Project object */;
@@ -38,6 +49,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		ABC10000000000000000000D /* Embed Menu Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (ABC10000000000000000000C /* FinderToolsMenuHelper.app in Embed Menu Helper */, );
+			name = "Embed Menu Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1000000000000000000000A /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -52,6 +72,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		ABC100000000000000000000 /* AutomaticMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticMenu.swift; sourceTree = "<group>"; };
+		ABC100000000000000000005 /* FinderToolsMenuHelper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinderToolsMenuHelper.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000001 /* FinderToolsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinderToolsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D73DEB96308CFC1700DFE804 /* ApplicationMenuOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationMenuOption.swift; sourceTree = "<group>"; };
 		D73DEB97308CFC1700DFE804 /* MenuConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuConfiguration.swift; sourceTree = "<group>"; };
@@ -80,6 +102,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		ABC100000000000000000004 /* FinderToolsMenuHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; path = FinderToolsMenuHelper; sourceTree = "<group>"; };
 		A10000000000000000000002 /* FinderToolsExtension */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -104,6 +127,7 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		ABC100000000000000000008 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -136,6 +160,7 @@
 				D73DEB98308CFC1700DFE804 /* NewFileType.swift */,
 				D7A1C00130A0000000000001 /* SelectionMatcher.swift */,
 				D7A1D00130A0000000000001 /* MenuLayout.swift */,
+				ABC100000000000000000000 /* AutomaticMenu.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -144,6 +169,7 @@
 			isa = PBXGroup;
 			children = (
 				D73DEB99308CFC1700DFE804 /* Shared */,
+				ABC100000000000000000004 /* FinderToolsMenuHelper */,
 				D7C55C4D301E2C8C00114D5B /* FinderTools */,
 				A10000000000000000000002 /* FinderToolsExtension */,
 				D73DEBCB308D7EF800DFE804 /* FinderToolsTests */,
@@ -155,6 +181,7 @@
 			isa = PBXGroup;
 			children = (
 				D7C55C4B301E2C8C00114D5B /* FinderTools.app */,
+				ABC100000000000000000005 /* FinderToolsMenuHelper.app */,
 				A10000000000000000000001 /* FinderToolsExtension.appex */,
 				D73DEBCA308D7EF800DFE804 /* FinderToolsTests.xctest */,
 			);
@@ -164,6 +191,18 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		ABC100000000000000000006 /* FinderToolsMenuHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ABC10000000000000000000B /* Helper configurations */;
+			buildPhases = (ABC100000000000000000007 /* Sources */, ABC100000000000000000008 /* Frameworks */, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (ABC100000000000000000004 /* FinderToolsMenuHelper */, );
+			name = FinderToolsMenuHelper;
+			productName = FinderToolsMenuHelper;
+			productReference = ABC100000000000000000005 /* FinderToolsMenuHelper.app */;
+			productType = "com.apple.product-type.application";
+		};
 		A10000000000000000000006 /* FinderToolsExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A10000000000000000000009 /* Build configuration list for PBXNativeTarget "FinderToolsExtension" */;
@@ -217,11 +256,13 @@
 				D7C55C48301E2C8C00114D5B /* Frameworks */,
 				D7C55C49301E2C8C00114D5B /* Resources */,
 				A1000000000000000000000A /* Embed Foundation Extensions */,
+				ABC10000000000000000000D /* Embed Menu Helper */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				A1000000000000000000000D /* PBXTargetDependency */,
+				ABC10000000000000000000F /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D7C55C4D301E2C8C00114D5B /* FinderTools */,
@@ -271,6 +312,7 @@
 			targets = (
 				D7C55C4A301E2C8C00114D5B /* FinderTools */,
 				A10000000000000000000006 /* FinderToolsExtension */,
+				ABC100000000000000000006 /* FinderToolsMenuHelper */,
 				D73DEBC9308D7EF800DFE804 /* FinderToolsTests */,
 			);
 		};
@@ -301,6 +343,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		ABC100000000000000000007 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (ABC100000000000000000003 /* AutomaticMenu.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000005 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -310,6 +353,7 @@
 				D73DEB9C308CFC1700DFE804 /* MenuConfiguration.swift in Sources */,
 				D7A1C00330A0000000000001 /* SelectionMatcher.swift in Sources */,
 				D7A1D00330A0000000000001 /* MenuLayout.swift in Sources */,
+				ABC100000000000000000002 /* AutomaticMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -329,12 +373,14 @@
 				D73DEB9F308CFC1700DFE804 /* MenuConfiguration.swift in Sources */,
 				D7A1C00230A0000000000001 /* SelectionMatcher.swift in Sources */,
 				D7A1D00230A0000000000001 /* MenuLayout.swift in Sources */,
+				ABC100000000000000000001 /* AutomaticMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		ABC10000000000000000000F /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = ABC100000000000000000006 /* FinderToolsMenuHelper */; targetProxy = ABC10000000000000000000E /* PBXContainerItemProxy */; };
 		A1000000000000000000000D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A10000000000000000000006 /* FinderToolsExtension */;
@@ -348,6 +394,40 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		ABC100000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wheat.FinderTools.MenuHelper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		ABC10000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wheat.FinderTools.MenuHelper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 		A10000000000000000000007 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -633,6 +713,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		ABC10000000000000000000B /* Helper configurations */ = {isa = XCConfigurationList; buildConfigurations = (ABC100000000000000000009 /* Debug */, ABC10000000000000000000A /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		A10000000000000000000009 /* Build configuration list for PBXNativeTarget "FinderToolsExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

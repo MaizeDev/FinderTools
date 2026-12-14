@@ -5,6 +5,7 @@ struct CustomMenuView: View {
     @State private var scope = MenuScope.file
     @State private var layout = CustomLayout.load(.file)
     @State private var reset = false
+    private let automatic = AutomaticMenuController.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -13,6 +14,26 @@ struct CustomMenuView: View {
                 Spacer()
                 Toggle("启用自定菜单", isOn: $enabled).toggleStyle(.switch).labelsHidden()
                     .accessibilityLabel("启用自定菜单")
+            }
+            if enabled {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Toggle("自动弹出（实验）", isOn: Binding(get: { automatic.enabled }, set: { on in
+                            if on { automatic.start() } else { automatic.stop() }
+                        })).toggleStyle(.switch).controlSize(.small)
+                        Spacer()
+                        if automatic.enabled {
+                            Button("辅助功能设置…") {
+                                if let link = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                                    NSWorkspace.shared.open(link)
+                                }
+                            }.controlSize(.small)
+                        }
+                    }
+                    Text(automatic.message).font(.callout).foregroundStyle(.secondary)
+                    Text("仅本次运行。助手需要辅助功能权限，只监听访达右键。按住 Option 可跳过。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.padding(10).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 9))
             }
             HStack {
                 Picker("右键位置", selection: $scope) {
@@ -47,7 +68,10 @@ struct CustomMenuView: View {
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .padding(24)
-        .onChange(of: enabled) { FinderMenuPreferences.notifyExtension() }
+        .onChange(of: enabled) {
+            if !enabled { automatic.stop() }
+            FinderMenuPreferences.notifyExtension()
+        }
         .onChange(of: scope) { layout = CustomLayout.load(scope) }
         .alert("重置“\(scope.title)”的顺序和可见性？", isPresented: $reset) {
             Button("取消", role: .cancel) {}

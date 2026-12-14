@@ -44,7 +44,7 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
     let authorizedFolderPaths: [String]?
     let layout: MenuLayout?
     let customMenuEnabled: Bool?
-    static let customMenuTitle = "FinderTools 自定菜单…"
+    static let customMenuTitle = AutomaticMenu.title
     static let customMenuKey = "custom.enabled"
     static let maximumMenuItems = 500
 
