@@ -18,6 +18,15 @@ nonisolated enum MainAppLiveness {
         category: "FinderSync"
     )
 
+    /// Select the host that owns this extension, even if a Debug and Release
+    /// build are both registered with Launch Services.
+    static func runningHostURL() -> URL? {
+        let host = Bundle.main.bundleURL.deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL
+        return NSRunningApplication.runningApplications(withBundleIdentifier: FinderToolsBundleIdentifier.mainApp)
+            .first { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == host.path }?.bundleURL
+    }
+
     static func isMainAppRunning() -> Bool {
         let applications = NSRunningApplication.runningApplications(
             withBundleIdentifier: FinderToolsBundleIdentifier.mainApp

@@ -1,7 +1,23 @@
+import AppKit
 import XCTest
 @testable import FinderTools
 
 final class CustomMenuTests: XCTestCase {
+    @MainActor
+    func testAppKitMenuUsesVisibleActionsAndRoutesChoice() throws {
+        let url = try XCTUnwrap(URL(string: "findertools://menu?scope=file&item=/a&item=/b"))
+        let selection = try XCTUnwrap(CustomSelection(request: url))
+        let layout = CustomLayout(order: ["copyPath", "separator", "copy"], hidden: ["open", "openWith", "info", "trash"])
+        let presenter = CustomMenuPresenter()
+        let menu = presenter.makeMenu(selection, layout: layout)
+        XCTAssertEqual(menu.items.map(\.title), ["已选 2 项", "拷贝路径", "", "拷贝"])
+        XCTAssertFalse(menu.items[0].isEnabled)
+        XCTAssertTrue(menu.items[2].isSeparatorItem)
+        XCTAssertNil(presenter.chosen)
+        menu.performActionForItem(at: 1)
+        guard case .operation(.copyPath) = presenter.chosen else { return XCTFail("Incorrect menu target") }
+    }
+
     func testSelection() throws {
         let request = try XCTUnwrap(URL(string: "findertools://menu?scope=file&item=/a%20b&item=/a%26b"))
         let selection = try XCTUnwrap(CustomSelection(request: request))

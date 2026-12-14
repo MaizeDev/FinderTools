@@ -58,10 +58,17 @@ nonisolated struct CommandSender {
         configuration.addsToRecentItems = false
         configuration.hides = !mainAppIsRunning
 
-        NSWorkspace.shared.open(commandURL, configuration: configuration) { [logger] _, error in
+        let completion: @Sendable (NSRunningApplication?, Error?) -> Void = { [logger] _, error in
             if let error {
                 logger.error("Could not send Finder action to the main app: \(error.localizedDescription, privacy: .public)")
             }
+        }
+        if action == "menu" {
+            guard let host = MainAppLiveness.runningHostURL() else { return }
+            configuration.allowsRunningApplicationSubstitution = false
+            NSWorkspace.shared.open([commandURL], withApplicationAt: host, configuration: configuration, completionHandler: completion)
+        } else {
+            NSWorkspace.shared.open(commandURL, configuration: configuration, completionHandler: completion)
         }
         logger.notice("Sent Finder action to the main app: \(action, privacy: .public)")
     }

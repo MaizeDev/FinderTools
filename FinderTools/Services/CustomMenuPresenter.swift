@@ -4,9 +4,9 @@ import AppKit
 final class CustomMenuPresenter: NSObject {
     static let shared = CustomMenuPresenter()
     private var presenting = false
-    private var chosen: Choice?
+    private(set) var chosen: Choice?
 
-    private enum Choice {
+    enum Choice {
         case operation(CustomAction), create(NewFileType), openWith(ApplicationMenuOption), choose
     }
 
@@ -14,11 +14,24 @@ final class CustomMenuPresenter: NSObject {
         guard !presenting, NSApp.modalWindow == nil, let first = selection.urls.first else { return }
         presenting = true
         defer { presenting = false; chosen = nil }
+        let menu = makeMenu(selection, layout: .load(selection.scope))
+        let location = NSEvent.mouseLocation
+        menu.popUp(positioning: nil, at: location, in: nil)
+        guard let chosen else { return }
+        switch chosen {
+        case .operation(let action): CustomFileActions.perform(action, on: selection)
+        case .create(let type): FinderActionHandler.shared.execute(.create(directory: first, fileExtension: type.fileExtension))
+        case .openWith(let app): FinderActionHandler.shared.execute(.open(application: app.url, items: selection.urls))
+        case .choose: FinderActionHandler.shared.execute(.choose(items: selection.urls))
+        }
+    }
+
+    func makeMenu(_ selection: CustomSelection, layout: CustomLayout) -> NSMenu {
+        let first = selection.urls[0]
         let menu = NSMenu()
         menu.autoenablesItems = false
         let header = menu.addItem(withTitle: selection.urls.count == 1 ? first.lastPathComponent : "已选 \(selection.urls.count) 项", action: nil, keyEquivalent: "")
         header.isEnabled = false
-        let layout = CustomLayout.load(selection.scope)
         for action in layout.visible(selection.scope, count: selection.urls.count) {
             switch action {
             case .separator:
@@ -37,15 +50,7 @@ final class CustomMenuPresenter: NSObject {
         if menu.numberOfItems == 1 {
             menu.addItem(withTitle: "没有适用于此次选择的操作", action: nil, keyEquivalent: "").isEnabled = false
         }
-        let location = NSEvent.mouseLocation
-        menu.popUp(positioning: nil, at: location, in: nil)
-        guard let chosen else { return }
-        switch chosen {
-        case .operation(let action): CustomFileActions.perform(action, on: selection)
-        case .create(let type): FinderActionHandler.shared.execute(.create(directory: first, fileExtension: type.fileExtension))
-        case .openWith(let app): FinderActionHandler.shared.execute(.open(application: app.url, items: selection.urls))
-        case .choose: FinderActionHandler.shared.execute(.choose(items: selection.urls))
-        }
+        return menu
     }
 
     private func submenu(for action: CustomAction, selection: CustomSelection) -> NSMenu {

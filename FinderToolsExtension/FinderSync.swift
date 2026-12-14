@@ -86,7 +86,7 @@ final class FinderSync: FIFinderSync {
         default:
             return nil
         }
-        guard configurationStore.settings.customMenuEnabled == true,
+        guard configurationStore.settings.customMenuEnabled == true, MainAppLiveness.runningHostURL() != nil,
               selection.count <= MenuConfiguration.maximumMenuItems, selection.allSatisfy(\.isFileURL) else { return standard }
         let menu = standard ?? NSMenu(title: "")
         let entry = NSMenuItem(title: MenuConfiguration.customMenuTitle, action: #selector(showCustomMenu(_:)), keyEquivalent: "")
