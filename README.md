@@ -8,6 +8,17 @@ If you are looking for a Finder context menu manager, a tool for creating files 
 
 [Download FinderTools V1.1.2](https://github.com/MaizeDev/FinderTools/releases)
 
+## Menu management in development
+
+These changes work with SIP enabled and require a source build. They are not included in the V1.1.2 download.
+
+- **Menu Editor** lets you reorder FinderTools entries with arrow buttons, hide or restore items, and move file types and apps between menu levels.
+- **Custom Menu** has separate layouts for files and multiple selections, folders, and folder backgrounds. You can move Copy Path to the top or hide Move to Trash here. Finder's built-in menu stays intact. Preview shows the layout. Try opens a working menu for real files you choose.
+- **System Menus** points to macOS controls for Quick Actions, Services, Finder extensions, and favorite tags.
+- **Automatic opening** is experimental and off by default. The app and Finder extension remain sandboxed. A separate, unsandboxed helper needs Accessibility permission to select the custom entry after a right-click. Finder's menu may flash briefly. Hold Option before right-clicking to skip the helper. Automatic opening lasts only for the current app session.
+
+Run `./script/build_menu_trial.sh` to build a side-by-side trial. See the [manual checks in Chinese](MENU-TRIAL.md).
+
 ## What's New in V1.1.2
 
 - Optional: hide the Dock icon after you close the last FinderTools window. The app keeps running in the background, so the context menu and Finder actions keep working; open FinderTools again from Applications or Spotlight and its window and Dock icon come back. This option is off by default, so closing the window keeps the previous behavior.
