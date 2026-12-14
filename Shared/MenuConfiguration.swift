@@ -43,19 +43,25 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
     /// 新扩展会忽略它（见 `FinderSync.monitorRootDirectory()`）。
     let authorizedFolderPaths: [String]?
     let layout: MenuLayout?
+    let customMenuEnabled: Bool?
+    static let customMenuTitle = "FinderTools 自定菜单…"
+    static let customMenuKey = "custom.enabled"
+    static let maximumMenuItems = 500
 
     init(
         newFiles: [String: MenuItemSetting],
         applications: [String: MenuItemSetting],
         applicationOptions: [ApplicationMenuOption]?,
         authorizedFolderPaths: [String]? = nil,
-        layout: MenuLayout? = nil
+        layout: MenuLayout? = nil,
+        customMenuEnabled: Bool? = nil
     ) {
         self.newFiles = newFiles
         self.applications = applications
         self.applicationOptions = applicationOptions
         self.authorizedFolderPaths = authorizedFolderPaths
         self.layout = layout
+        self.customMenuEnabled = customMenuEnabled
     }
 
     func newFileSetting(for id: String) -> MenuItemSetting {
@@ -91,7 +97,8 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
             applications: applications,
             applicationOptions: nil,
             authorizedFolderPaths: authorizedFolderPaths,
-            layout: layout
+            layout: layout,
+            customMenuEnabled: customMenuEnabled
         )
     }
 
@@ -102,7 +109,8 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
             applications: applications,
             applicationOptions: applicationOptions,
             authorizedFolderPaths: authorizedFolderPaths,
-            layout: layout
+            layout: layout,
+            customMenuEnabled: customMenuEnabled
         )
     }
 

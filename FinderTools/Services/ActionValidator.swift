@@ -31,7 +31,7 @@ nonisolated enum ActionValidationError: Error, Equatable, LocalizedError {
 ///   在弹授权提示之前调用，恶意 URL 不会触发授权流程。
 /// - `validateAuthorizedTargets(_:)`：所有目标必须落在可用授权文件夹内，取得访问权限后再校验。
 nonisolated struct ActionValidator {
-    static let maximumItemCount = 500
+    static let maximumItemCount = MenuConfiguration.maximumMenuItems
     static let supportedCreateExtensions: Set<String> =
         Set(NewFileType.allCases.map(\.fileExtension))
 

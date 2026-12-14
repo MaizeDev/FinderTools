@@ -32,7 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         receivedFinderActionDuringLaunch = true
         logger.notice("Received \(commandURLs.count, privacy: .public) Finder action(s) in the background")
         for url in commandURLs {
-            FinderActionHandler.shared.handle(url)
+            if url.host == "menu" {
+                guard UserDefaults.standard.bool(forKey: MenuConfiguration.customMenuKey),
+                      let selection = CustomSelection(request: url) else { continue }
+                Task { @MainActor in CustomMenuPresenter.shared.present(selection) }
+            } else {
+                FinderActionHandler.shared.handle(url)
+            }
         }
     }
 

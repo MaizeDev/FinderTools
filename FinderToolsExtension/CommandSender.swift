@@ -35,6 +35,12 @@ nonisolated struct CommandSender {
         )
     }
 
+    func showMenu(scope: String, urls: [URL]) {
+        guard !urls.isEmpty, urls.count <= MenuConfiguration.maximumMenuItems, urls.allSatisfy(\.isFileURL) else { return }
+        send(action: "menu", queryItems: [URLQueryItem(name: "scope", value: scope)]
+            + urls.map { URLQueryItem(name: "item", value: $0.path) })
+    }
+
     private func send(action: String, queryItems: [URLQueryItem]) {
         var components = URLComponents()
         components.scheme = "findertools"

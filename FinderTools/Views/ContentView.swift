@@ -31,6 +31,8 @@ struct ContentView: View {
         switch selection ?? .editor {
         case .editor:
             MenuEditorView()
+        case .custom:
+            CustomMenuView()
         case .createFiles:
             CreateFilesView()
         case .openWith:
