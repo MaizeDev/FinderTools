@@ -3,6 +3,19 @@ import XCTest
 @testable import FinderTools
 
 final class CustomMenuTests: XCTestCase {
+    func testPanelSelectionPreservesScopeAndLimits() throws {
+        let folder = URL(fileURLWithPath: "/example", isDirectory: true)
+        let files = (0..<500).map { folder.appendingPathComponent("\($0).txt") }
+        XCTAssertEqual(CustomSelection(scope: .folder, urls: [folder])?.scope, .folder)
+        XCTAssertEqual(CustomSelection(scope: .background, urls: [folder])?.scope, .background)
+        XCTAssertEqual(CustomSelection(scope: .file, urls: files)?.urls, files)
+        XCTAssertNil(CustomSelection(scope: .file, urls: files + [folder]))
+        XCTAssertNil(CustomSelection(scope: .folder, urls: files))
+        XCTAssertNil(CustomSelection(scope: .file, urls: []))
+        XCTAssertNil(CustomSelection(scope: .file, urls: [files[0], files[0]]))
+        XCTAssertNil(CustomSelection(scope: .file, urls: [try XCTUnwrap(URL(string: "https://example.com"))]))
+    }
+
     @MainActor
     func testAppKitMenuUsesVisibleActionsAndRoutesChoice() throws {
         let url = try XCTUnwrap(URL(string: "findertools://menu?scope=file&item=/a&item=/b"))

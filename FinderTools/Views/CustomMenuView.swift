@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct CustomMenuView: View {
@@ -45,6 +46,8 @@ struct CustomMenuView: View {
                         if action == .separator { Divider() } else { Label(action.title, systemImage: action.symbol) }
                     }
                 }.fixedSize()
+                Button("试用…") { tryMenu() }
+                    .help("选择测试项目并打开可执行操作的菜单，无需启用访达扩展。")
                 Button("重置…") { reset = true }
             }
             List {
@@ -77,6 +80,24 @@ struct CustomMenuView: View {
             Button("取消", role: .cancel) {}
             Button("重置", role: .destructive) { layout = CustomLayout(); layout.save(scope) }
         }
+    }
+
+    private func tryMenu() {
+        let panel = NSOpenPanel()
+        panel.title = "试用“\(scope.title)”菜单"
+        panel.message = (scope == .background ? "选择要模拟右键空白处的文件夹。" : "")
+            + "菜单操作会作用于所选项目。建议使用测试副本，按 Esc 可关闭菜单。"
+        panel.canChooseFiles = scope == .file
+        panel.canChooseDirectories = scope != .file
+        panel.allowsMultipleSelection = scope == .file
+        panel.canCreateDirectories = false
+        panel.prompt = "打开菜单"
+        guard panel.runModal() == .OK else { return }
+        guard let selection = CustomSelection(scope: scope, urls: panel.urls) else {
+            ActionAlerts.showError("无法试用菜单", message: "请选择不超过 \(MenuConfiguration.maximumMenuItems) 个本地项目。")
+            return
+        }
+        CustomMenuPresenter.shared.present(selection)
     }
 
     private func visibility(_ action: CustomAction) -> Binding<Bool> {

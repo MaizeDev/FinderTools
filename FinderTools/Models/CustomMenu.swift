@@ -85,11 +85,19 @@ nonisolated struct CustomLayout: Codable, Equatable {
     }
 }
 
-/// The extension reports Finder's selection. A URL can only present a menu,
-/// never invoke its commands. Do not infer targets from the current selection later.
+/// Keep the original selection for the lifetime of the menu. A menu URL can
+/// only present the menu, never invoke its commands.
 nonisolated struct CustomSelection: Equatable {
     let scope: MenuScope
     let urls: [URL]
+
+    init?(scope: MenuScope, urls: [URL]) {
+        guard !urls.isEmpty, urls.count <= ActionValidator.maximumItemCount,
+              scope == .file || urls.count == 1, urls.allSatisfy(\.isFileURL),
+              Set(urls).count == urls.count else { return nil }
+        self.scope = scope
+        self.urls = urls
+    }
 
     init?(request: URL) {
         guard request.scheme == "findertools", request.host == "menu",
@@ -104,9 +112,7 @@ nonisolated struct CustomSelection: Equatable {
                   !path.split(separator: "/").contains("..") else { return nil }
             urls.append(URL(fileURLWithPath: path, isDirectory: scope != .file))
         }
-        guard Set(urls).count == urls.count else { return nil }
-        self.scope = scope
-        self.urls = urls
+        self.init(scope: scope, urls: urls)
     }
 
     static func validName(_ name: String) -> Bool {
