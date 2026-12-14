@@ -35,6 +35,8 @@ struct ContentView: View {
             CreateFilesView()
         case .openWith:
             OpenWithView()
+        case .systemMenus:
+            SystemMenusView()
         case .permissions:
             PermissionView()
         case .general:
