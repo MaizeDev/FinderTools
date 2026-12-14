@@ -3,7 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var selection: SidebarItem?
 
-    init(selection: SidebarItem = .createFiles) {
+    init(selection: SidebarItem = .editor) {
         _selection = State(initialValue: selection)
     }
 
@@ -28,7 +28,9 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detailView: some View {
-        switch selection ?? .createFiles {
+        switch selection ?? .editor {
+        case .editor:
+            MenuEditorView()
         case .createFiles:
             CreateFilesView()
         case .openWith:

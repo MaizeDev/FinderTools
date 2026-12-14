@@ -62,38 +62,19 @@ final class MenuBuilder {
             return nil
         }
 
-        let enabledTypes = NewFileType.allCases.filter {
-            configuration.newFileSetting(for: $0.preferenceID).isEnabled
-        }
-        let primaryTypes = enabledTypes.filter {
-            configuration.newFileSetting(for: $0.preferenceID).placement == .primary
-        }
-        let submenuTypes = enabledTypes.filter {
-            configuration.newFileSetting(for: $0.preferenceID).placement == .submenu
-        }
-        let menu = NSMenu(title: "")
-
-        primaryTypes.map { makeCreateMenuItem(for: $0, target: target) }.forEach(menu.addItem)
-
-        if !submenuTypes.isEmpty {
-            let parentItem = NSMenuItem(title: "新建文件", action: nil, keyEquivalent: "")
-            parentItem.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
-            let submenu = NSMenu(title: "新建文件")
-            submenuTypes.map { makeCreateMenuItem(for: $0, target: target) }.forEach(submenu.addItem)
-            parentItem.submenu = submenu
-            menu.addItem(parentItem)
-        }
-
-        let terminalItem = NSMenuItem(
-            title: "在终端中打开",
-            action: #selector(FinderSync.openDirectoryInTerminal(_:)),
-            keyEquivalent: ""
+        let types = NewFileType.allCases
+        let section = (configuration.layout ?? MenuLayout()).resolve(
+            .background, available: types.map(\.preferenceID), setting: configuration.newFileSetting
         )
-        terminalItem.target = target
-        terminalItem.image = NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
-        menu.addItem(terminalItem)
-
-        return menu
+        return buildMenu(.background, section: section) { id, _ in
+            if id == MenuLayout.terminalID {
+                let item = NSMenuItem(title: "在终端中打开", action: #selector(FinderSync.openDirectoryInTerminal(_:)), keyEquivalent: "")
+                item.target = target
+                item.image = NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+                return item
+            }
+            return types.first { $0.preferenceID == id }.map { makeCreateMenuItem(for: $0, target: target) }
+        }
     }
 
     private func makeCreateMenuItem(for fileType: NewFileType, target: FinderSync) -> NSMenuItem {
@@ -124,54 +105,40 @@ final class MenuBuilder {
         }
 
         let applicationOptions = selectionMatcher.applications(for: selectedURLs)
-        let primaryOptions = applicationOptions.filter { option in
-            configuration.applicationSetting(for: option.preferenceID).placement == .primary
+        let options = Dictionary(applicationOptions.map { ($0.preferenceID, $0) }, uniquingKeysWith: { first, _ in first })
+        let section = (configuration.layout ?? MenuLayout()).resolve(
+            .items, available: applicationOptions.map(\.preferenceID), setting: configuration.applicationSetting
+        )
+        return buildMenu(.items, section: section) { id, primary in
+            if id == "other" { return makeChooseOtherMenuItem(isPrimary: primary, target: target) }
+            return options[id].map { makeApplicationMenuItem($0, isPrimary: primary, target: target) }
         }
-        let submenuOptions = applicationOptions.filter { option in
-            configuration.applicationSetting(for: option.preferenceID).placement == .submenu
-        }
-        let chooseOtherSetting = configuration.applicationSetting(for: "other")
-        let hasPrimaryChooseOther = chooseOtherSetting.isEnabled
-            && chooseOtherSetting.placement == .primary
-        let hasSubmenuChooseOther = chooseOtherSetting.isEnabled
-            && chooseOtherSetting.placement == .submenu
+    }
 
-        guard !primaryOptions.isEmpty
-                || !submenuOptions.isEmpty
-                || hasPrimaryChooseOther
-                || hasSubmenuChooseOther else {
-            return nil
-        }
-
+    private func buildMenu(
+        _ context: MenuLayout.Context, section: MenuLayout.Section,
+        makeItem: (String, Bool) -> NSMenuItem?
+    ) -> NSMenu? {
         let menu = NSMenu(title: "")
-
-        for option in primaryOptions {
-            menu.addItem(makeApplicationMenuItem(option, isPrimary: true, target: target))
-        }
-        if hasPrimaryChooseOther {
-            menu.addItem(makeChooseOtherMenuItem(isPrimary: true, target: target))
-        }
-
-        if !submenuOptions.isEmpty || hasSubmenuChooseOther {
-            let parentItem = NSMenuItem(title: "使用软件打开", action: nil, keyEquivalent: "")
-            parentItem.image = NSImage(systemSymbolName: "macwindow.on.rectangle", accessibilityDescription: nil)
-            let submenu = NSMenu(title: "使用软件打开")
-
-            for option in submenuOptions {
-                submenu.addItem(makeApplicationMenuItem(option, isPrimary: false, target: target))
-            }
-            if hasSubmenuChooseOther {
-                if !submenuOptions.isEmpty {
-                    submenu.addItem(.separator())
+        for id in section.primary {
+            if id == MenuLayout.groupID {
+                let submenu = NSMenu(title: context.submenu)
+                for child in section.submenu {
+                    guard let item = makeItem(child, false) else { continue }
+                    if child == "other", submenu.numberOfItems > 0 { submenu.addItem(.separator()) }
+                    submenu.addItem(item)
                 }
-                submenu.addItem(makeChooseOtherMenuItem(isPrimary: false, target: target))
+                guard submenu.numberOfItems > 0 else { continue }
+                let parent = NSMenuItem(title: context.submenu, action: nil, keyEquivalent: "")
+                let icon = context == .background ? "doc.badge.plus" : "macwindow.on.rectangle"
+                parent.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+                parent.submenu = submenu
+                menu.addItem(parent)
+            } else if let item = makeItem(id, true) {
+                menu.addItem(item)
             }
-
-            parentItem.submenu = submenu
-            menu.addItem(parentItem)
         }
-
-        return menu
+        return menu.numberOfItems == 0 ? nil : menu
     }
 
     private func makeApplicationMenuItem(

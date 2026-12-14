@@ -42,17 +42,20 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
     /// 新版主 App 仍然会发送它，让升级期间还在运行的旧扩展进程继续按旧语义工作；
     /// 新扩展会忽略它（见 `FinderSync.monitorRootDirectory()`）。
     let authorizedFolderPaths: [String]?
+    let layout: MenuLayout?
 
     init(
         newFiles: [String: MenuItemSetting],
         applications: [String: MenuItemSetting],
         applicationOptions: [ApplicationMenuOption]?,
-        authorizedFolderPaths: [String]? = nil
+        authorizedFolderPaths: [String]? = nil,
+        layout: MenuLayout? = nil
     ) {
         self.newFiles = newFiles
         self.applications = applications
         self.applicationOptions = applicationOptions
         self.authorizedFolderPaths = authorizedFolderPaths
+        self.layout = layout
     }
 
     func newFileSetting(for id: String) -> MenuItemSetting {
@@ -87,7 +90,8 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
             newFiles: newFiles,
             applications: applications,
             applicationOptions: nil,
-            authorizedFolderPaths: authorizedFolderPaths
+            authorizedFolderPaths: authorizedFolderPaths,
+            layout: layout
         )
     }
 
@@ -97,7 +101,8 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
             newFiles: newFiles,
             applications: applications,
             applicationOptions: applicationOptions,
-            authorizedFolderPaths: authorizedFolderPaths
+            authorizedFolderPaths: authorizedFolderPaths,
+            layout: layout
         )
     }
 
