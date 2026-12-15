@@ -6,11 +6,11 @@ If you are looking for a Finder context menu manager, a tool for creating files 
 
 [中文说明](README-zh.md)
 
-[Download FinderTools V1.1.2](https://github.com/MaizeDev/FinderTools/releases)
+[Download FinderTools V1.2.0](https://github.com/MaizeDev/FinderTools/releases)
 
 ## Menu management in development
 
-These changes work with SIP enabled and require a source build. They are not included in the V1.1.2 download.
+These changes work with SIP enabled and are included in the V1.2.0 download. A source build is only needed for a side-by-side trial.
 
 - **Menu Editor** lets you reorder FinderTools entries with arrow buttons, hide or restore items, and move file types and apps between menu levels.
 - **Custom Menu** has separate layouts for files and multiple selections, folders, and folder backgrounds. You can move Copy Path to the top or hide Move to Trash here. Finder's built-in menu stays intact. Preview shows the layout. Try opens a working menu for real files you choose.
@@ -18,6 +18,14 @@ These changes work with SIP enabled and require a source build. They are not inc
 - **Automatic opening** is experimental and off by default. The app and Finder extension remain sandboxed. A separate, unsandboxed helper needs Accessibility permission to select the custom entry after a right-click. Finder's menu may flash briefly. Hold Option before right-clicking to skip the helper. Automatic opening lasts only for the current app session.
 
 Run `./script/build_menu_trial.sh` to build a side-by-side trial. See the [manual checks in Chinese](MENU-TRIAL.md).
+
+## What's New in V1.2.0
+
+- **Menu Editor**: reorder FinderTools extension entries with arrow buttons, hide or restore items, and move file types and apps between menu levels.
+- **Custom Menu**: separate layouts for files and multiple selections, folders, and folder backgrounds. Put Copy Path at the top or hide Move to Trash, check the result with Preview, and use Try to execute the menu on real items you choose. Finder's built-in commands are unaffected.
+- **System Menus**: guides you to the macOS controls for Quick Actions, Services, Finder extensions, and favorite tags.
+- **Automatic opening** (experimental, off by default): the app and Finder extension stay sandboxed; the separate `FinderToolsMenuHelper` is unsandboxed and needs Accessibility permission before it selects the custom entry after a right-click. Finder's menu may flash briefly; hold Option before right-clicking to skip the helper. The mode lasts only for the current app session.
+- Release packaging now uses the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool, so the disk image layout is no longer maintained in two places.
 
 ## What's New in V1.1.2
 
@@ -66,17 +74,17 @@ Run `./script/build_menu_trial.sh` to build a side-by-side trial. See the [manua
 
 ## Tested Environment
 
-- Built and tested on macOS 27.0.1 with Xcode 27.1 and Swift 6.
+- Built on macOS 27.2.1 with Xcode 27.2 and Swift 6; all 79 unit tests pass.
 - macOS 26.x has not been tested yet.
 
 ## Download and Installation
 
-1. Go to [Releases](https://github.com/MaizeDev/FinderTools/releases) and download `FinderTools-1.1.2.dmg`.
+1. Go to [Releases](https://github.com/MaizeDev/FinderTools/releases) and download `FinderTools-1.2.0.dmg`.
 2. Open the DMG. Its window shows `FinderTools`, an `Applications` shortcut, and a bilingual `安装说明 Install Guide.txt`; drag `FinderTools` onto `Applications`.
 3. Open FinderTools from Applications once and keep it running in the background; closing its window does not quit it.
 4. If macOS blocks the app, go to “System Settings → Privacy & Security,” click “Open Anyway” near the bottom, then click “Open” in the confirmation dialog.
 
-> V1.1.2 is not signed with an Apple Developer certificate or notarized, so macOS will show an “unidentified developer” warning the first time you open it. The source code is fully public in this repository.
+> V1.2.0 is not signed with an Apple Developer certificate or notarized, so macOS will show an “unidentified developer” warning the first time you open it. The source code is fully public in this repository.
 
 ## First Use
 
@@ -105,7 +113,19 @@ You need Xcode 27.1 or later (the version this release was built and tested with
 2. Select the `FinderTools` scheme.
 3. Click the Run button to build the app.
 
-The `script/build_and_run.sh` script builds, installs, and launches the app locally. To create a release DMG with the installer window, run `script/dmg/setup.sh` once (installs the packaging tool dmgbuild; requires network access), then use `script/package_release.sh`.
+The `script/build_and_run.sh` script builds, installs, and launches the app locally; `./script/build_menu_trial.sh` builds a trial that runs side by side with an installed copy (separate bundle ids, settings, and extension; `/Applications` is untouched).
+
+Release disk images come from the standalone packaging tool [dmgkit](https://github.com/MaizeDev/dmgkit); this repository keeps only the script and the install guide:
+
+```bash
+git clone https://github.com/MaizeDev/dmgkit "$HOME/Desktop/Github 项目/dmgkit"
+./script/package_release.sh            # version defaults to MARKETING_VERSION
+./script/package_release.sh 1.2.0      # or pass it explicitly
+```
+
+- The script looks for dmgkit in `$DMGKIT_DIR`, then `../dmgkit`, then `$HOME/Desktop/Github 项目/dmgkit`, then a `make-dmg` on `PATH`.
+- Background art, icon positions, window size, and the signature live in dmgkit only. Restyle by changing dmgkit and repackaging; the install guide stays here in `doc/dmg/install-guide.txt` and is passed with `make-dmg --guide`.
+- Output is `dist/FinderTools-<version>.dmg`; the script verifies the signature, checks the built version, runs `hdiutil verify`, and prints the size and SHA-256.
 
 ## Feedback
 

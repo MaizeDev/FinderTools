@@ -23,6 +23,11 @@ FinderTools 安装说明 / Install Guide
      刚才的操作会自动继续完成。
    - 也可以提前在“已授权的文件夹”里添加常用位置。
    - /System、/Library、/usr 等系统位置不能作为授权文件夹。
+   - “菜单编辑器”可用上下箭头调整项目顺序、隐藏或恢复项目。
+   - “自定菜单”为文件与多选、文件夹、空白处分别排版，可先“预览”，
+     再用“试用…”对选中的测试副本执行真实操作。
+   - “自动弹出（实验）”默认关闭，需要给 FinderToolsMenuHelper 授予
+     辅助功能权限；访达原菜单可能短暂出现，按住 Option 再右键可跳过。
 
 4. 右键菜单需要 FinderTools 保持运行
    Finder 右键菜单由扩展提供，但需要 FinderTools 主 App 在后台保持运行；
@@ -64,6 +69,12 @@ English
      the item and click "Authorize"; the action continues automatically.
    - You can also add commonly used locations in advance under "Authorized Folders".
    - System locations such as /System, /Library and /usr cannot be authorized.
+   - Menu Editor reorders, hides and restores FinderTools entries with arrow buttons.
+   - Custom Menu lays out files and multiple selections, folders, and folder
+     backgrounds separately. Preview shows the layout; Try runs it on test copies.
+   - Automatic opening (experimental) is off by default and needs Accessibility
+     permission for FinderToolsMenuHelper. Finder's menu may flash briefly; hold
+     Option before right-clicking to skip the helper.
 
 4. The context menu needs FinderTools to keep running
    The Finder context menu is provided by the extension, but the FinderTools app

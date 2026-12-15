@@ -20,8 +20,10 @@ struct SystemMenusView: View {
                         guide("服务", "keyboard", "在“键盘”中打开“键盘快捷键” → “服务”，取消勾选不常用的操作。这也会影响其他 App 的服务菜单。")
                     } trailing: {
                         Button("键盘设置…") {
-                            guard let link = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"),
-                                  NSWorkspace.shared.open(link) else { failedToOpen = true; return }
+                            let link = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")
+                            if link.map({ NSWorkspace.shared.open($0) }) != true {
+                                failedToOpen = true
+                            }
                         }
                     }
                     Divider()
