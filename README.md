@@ -6,26 +6,7 @@ If you are looking for a Finder context menu manager, a tool for creating files 
 
 [中文说明](README-zh.md)
 
-[Download FinderTools V1.2.0](https://github.com/MaizeDev/FinderTools/releases)
-
-## Menu management in development
-
-These changes work with SIP enabled and are included in the V1.2.0 download. A source build is only needed for a side-by-side trial.
-
-- **Menu Editor** lets you reorder FinderTools entries with arrow buttons, hide or restore items, and move file types and apps between menu levels.
-- **Custom Menu** has separate layouts for files and multiple selections, folders, and folder backgrounds. You can move Copy Path to the top or hide Move to Trash here. Finder's built-in menu stays intact. Preview shows the layout. Try opens a working menu for real files you choose.
-- **System Menus** points to macOS controls for Quick Actions, Services, Finder extensions, and favorite tags.
-- **Automatic opening** is experimental and off by default. The app and Finder extension remain sandboxed. A separate, unsandboxed helper needs Accessibility permission to select the custom entry after a right-click. Finder's menu may flash briefly. Hold Option before right-clicking to skip the helper. Automatic opening lasts only for the current app session.
-
-Run `./script/build_menu_trial.sh` to build a side-by-side trial. See the [manual checks in Chinese](MENU-TRIAL.md).
-
-## What's New in V1.2.0
-
-- **Menu Editor**: reorder FinderTools extension entries with arrow buttons, hide or restore items, and move file types and apps between menu levels.
-- **Custom Menu**: separate layouts for files and multiple selections, folders, and folder backgrounds. Put Copy Path at the top or hide Move to Trash, check the result with Preview, and use Try to execute the menu on real items you choose. Finder's built-in commands are unaffected.
-- **System Menus**: guides you to the macOS controls for Quick Actions, Services, Finder extensions, and favorite tags.
-- **Automatic opening** (experimental, off by default): the app and Finder extension stay sandboxed; the separate `FinderToolsMenuHelper` is unsandboxed and needs Accessibility permission before it selects the custom entry after a right-click. Finder's menu may flash briefly; hold Option before right-clicking to skip the helper. The mode lasts only for the current app session.
-- Release packaging now uses the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool, so the disk image layout is no longer maintained in two places.
+[Download FinderTools V1.1.2](https://github.com/MaizeDev/FinderTools/releases)
 
 ## What's New in V1.1.2
 
@@ -74,17 +55,17 @@ Run `./script/build_menu_trial.sh` to build a side-by-side trial. See the [manua
 
 ## Tested Environment
 
-- Built on macOS 27.2.1 with Xcode 27.2 and Swift 6; all 79 unit tests pass.
+- Built and tested on macOS 27.0.1 with Xcode 27.1 and Swift 6.
 - macOS 26.x has not been tested yet.
 
 ## Download and Installation
 
-1. Go to [Releases](https://github.com/MaizeDev/FinderTools/releases) and download `FinderTools-1.2.0.dmg`.
+1. Go to [Releases](https://github.com/MaizeDev/FinderTools/releases) and download `FinderTools-1.1.2.dmg`.
 2. Open the DMG. Its window shows `FinderTools`, an `Applications` shortcut, and a bilingual `安装说明 Install Guide.txt`; drag `FinderTools` onto `Applications`.
 3. Open FinderTools from Applications once and keep it running in the background; closing its window does not quit it.
 4. If macOS blocks the app, go to “System Settings → Privacy & Security,” click “Open Anyway” near the bottom, then click “Open” in the confirmation dialog.
 
-> V1.2.0 is not signed with an Apple Developer certificate or notarized, so macOS will show an “unidentified developer” warning the first time you open it. The source code is fully public in this repository.
+> V1.1.2 is not signed with an Apple Developer certificate or notarized, so macOS will show an “unidentified developer” warning the first time you open it. The source code is fully public in this repository.
 
 ## First Use
 
@@ -113,19 +94,21 @@ You need Xcode 27.1 or later (the version this release was built and tested with
 2. Select the `FinderTools` scheme.
 3. Click the Run button to build the app.
 
-The `script/build_and_run.sh` script builds, installs, and launches the app locally; `./script/build_menu_trial.sh` builds a trial that runs side by side with an installed copy (separate bundle ids, settings, and extension; `/Applications` is untouched).
+The `script/build_and_run.sh` script builds, installs, and launches the app locally.
 
-Release disk images come from the standalone packaging tool [dmgkit](https://github.com/MaizeDev/dmgkit); this repository keeps only the script and the install guide:
+Release disk images are built with the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool. Build a Release product, then hand it to `make-dmg`:
 
 ```bash
-git clone https://github.com/MaizeDev/dmgkit "$HOME/Desktop/Github 项目/dmgkit"
-./script/package_release.sh            # version defaults to MARKETING_VERSION
-./script/package_release.sh 1.2.0      # or pass it explicitly
+xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
+  -configuration Release -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath .build/ReleaseDerivedData \
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES clean build
+
+make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
+  -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
-- The script looks for dmgkit in `$DMGKIT_DIR`, then `../dmgkit`, then `$HOME/Desktop/Github 项目/dmgkit`, then a `make-dmg` on `PATH`.
-- Background art, icon positions, window size, and the signature live in dmgkit only. Restyle by changing dmgkit and repackaging; the install guide stays here in `doc/dmg/install-guide.txt` and is passed with `make-dmg --guide`.
-- Output is `dist/FinderTools-<version>.dmg`; the script verifies the signature, checks the built version, runs `hdiutil verify`, and prints the size and SHA-256.
+The output is `dist/FinderTools-<version>.dmg`, and `make-dmg` prints its size and SHA-256. The window layout, background and signature live in dmgkit; the bilingual install guide stays here in `doc/dmg/install-guide.txt`. See [doc/dmg/README.md](doc/dmg/README.md).
 
 ## Feedback
 

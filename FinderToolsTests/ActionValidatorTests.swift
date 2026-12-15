@@ -17,7 +17,7 @@ final class ActionValidatorTests: XCTestCase {
 
     func testParsesCreateCommand() throws {
         let url = try XCTUnwrap(URL(
-            string: "\(FinderToolsChannel.scheme)://create?directory=/Users/test/Desktop&type=txt"
+            string: "findertools://create?directory=/Users/test/Desktop&type=txt"
         ))
         let command = try FinderCommand(url: url)
 
@@ -30,7 +30,7 @@ final class ActionValidatorTests: XCTestCase {
 
     func testParsesOpenCommand() throws {
         let url = try XCTUnwrap(URL(
-            string: "\(FinderToolsChannel.scheme)://open?application=\(textEditPath)&item=/Users/test/Desktop/a.txt"
+            string: "findertools://open?application=\(textEditPath)&item=/Users/test/Desktop/a.txt"
         ))
         let command = try FinderCommand(url: url)
 
@@ -43,13 +43,13 @@ final class ActionValidatorTests: XCTestCase {
 
     func testRejectsMissingOrUnknownParameters() throws {
         let invalidURLs = [
-            "\(FinderToolsChannel.scheme)://create?directory=/Users/test/Desktop",          // 缺 type
-            "\(FinderToolsChannel.scheme)://create?type=txt",                                // 缺 directory
-            "\(FinderToolsChannel.scheme)://terminal",                                       // 缺 directory
-            "\(FinderToolsChannel.scheme)://open?application=\(textEditPath)",               // 缺 item
-            "\(FinderToolsChannel.scheme)://open?item=/Users/test/Desktop/a.txt",            // 缺 application
-            "\(FinderToolsChannel.scheme)://choose",                                         // 缺 item
-            "\(FinderToolsChannel.scheme)://unknown?item=/tmp/a",                            // 未知 action
+            "findertools://create?directory=/Users/test/Desktop",          // 缺 type
+            "findertools://create?type=txt",                                // 缺 directory
+            "findertools://terminal",                                       // 缺 directory
+            "findertools://open?application=\(textEditPath)",               // 缺 item
+            "findertools://open?item=/Users/test/Desktop/a.txt",            // 缺 application
+            "findertools://choose",                                         // 缺 item
+            "findertools://unknown?item=/tmp/a",                            // 未知 action
             "other://create?directory=/Users/test/Desktop&type=txt"         // 非 findertools scheme
         ]
 

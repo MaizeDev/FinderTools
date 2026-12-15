@@ -35,15 +35,9 @@ nonisolated struct CommandSender {
         )
     }
 
-    func showMenu(scope: String, urls: [URL]) {
-        guard !urls.isEmpty, urls.count <= MenuConfiguration.maximumMenuItems, urls.allSatisfy(\.isFileURL) else { return }
-        send(action: "menu", queryItems: [URLQueryItem(name: "scope", value: scope)]
-            + urls.map { URLQueryItem(name: "item", value: $0.path) })
-    }
-
     private func send(action: String, queryItems: [URLQueryItem]) {
         var components = URLComponents()
-        components.scheme = FinderToolsChannel.scheme
+        components.scheme = "findertools"
         components.host = action
         components.queryItems = queryItems
 
@@ -58,17 +52,10 @@ nonisolated struct CommandSender {
         configuration.addsToRecentItems = false
         configuration.hides = !mainAppIsRunning
 
-        let completion: @Sendable (NSRunningApplication?, Error?) -> Void = { [logger] _, error in
+        NSWorkspace.shared.open(commandURL, configuration: configuration) { [logger] _, error in
             if let error {
                 logger.error("Could not send Finder action to the main app: \(error.localizedDescription, privacy: .public)")
             }
-        }
-        if action == "menu" {
-            guard let host = MainAppLiveness.runningHostURL() else { return }
-            configuration.allowsRunningApplicationSubstitution = false
-            NSWorkspace.shared.open([commandURL], withApplicationAt: host, configuration: configuration, completionHandler: completion)
-        } else {
-            NSWorkspace.shared.open(commandURL, configuration: configuration, completionHandler: completion)
         }
         logger.notice("Sent Finder action to the main app: \(action, privacy: .public)")
     }

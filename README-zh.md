@@ -6,26 +6,7 @@ FinderTools 是一款简单、轻量的 **Mac 鼠标右键管理工具**，帮�
 
 [Download the English README](README.md)
 
-[下载 FinderTools V1.2.0](https://github.com/MaizeDev/FinderTools/releases)
-
-## 开发版 · 右键菜单管理（尚未发布）
-
-保持 SIP 开启即可使用。V1.2.0 的下载包已包含这些功能；想和已安装版本并行试用，仍可从源码构建。
-
-- **菜单编辑器**可以用上下箭头调整 FinderTools 扩展项目的顺序，隐藏或恢复项目，并把文件类型和应用移到一级或二级菜单。
-- **自定菜单**提供独立的文件与多选、文件夹、空白处布局。你可以把“拷贝路径”放到最前面，或隐藏“移到废纸篓”。这些设置只影响独立菜单，访达内建命令保留原位。“预览”只展示布局，“试用…”可对选中的真实项目执行操作。
-- **系统菜单**引导你在 macOS 里管理快速操作、服务、访达扩展和常用标签。
-- **自动弹出（实验）**默认关闭。主应用和访达扩展保留沙盒。独立助手未启用沙盒，需要你授予辅助功能权限，才会尝试在普通右键时选择自定菜单入口。访达原菜单可能短暂出现，按住 Option 再右键可跳过助手。退出应用后需重新开启此模式。
-
-运行 `./script/build_menu_trial.sh` 可生成与已安装版本并存的试用版。请参阅[试用和实机验收清单](MENU-TRIAL.md)。
-
-## V1.2.0 更新内容
-
-- **菜单编辑器**：用上下箭头调整 FinderTools 扩展项目的顺序，隐藏或恢复项目，并把文件类型和应用移到一级或二级菜单。
-- **自定菜单**：文件与多选、文件夹、空白处各自独立的布局。可以把“拷贝路径”放到最前面或隐藏“移到废纸篓”，再点“预览”核对；“试用…”会对选中的真实项目执行操作。访达内建命令不受影响。
-- **系统菜单**：引导你在 macOS 里管理快速操作、服务、访达扩展和常用标签。
-- **自动弹出（实验）**：默认关闭。主应用与访达扩展保持沙盒，独立助手 `FinderToolsMenuHelper` 未启用沙盒，需要你授予辅助功能权限，才会在普通右键时选择自定菜单入口。访达原菜单可能短暂出现；按住 Option 再右键可跳过助手。该模式只在本次运行有效。
-- 打包流程改用独立的 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成安装镜像，镜像版式与本仓库不再各自维护一份。
+[下载 FinderTools V1.1.2](https://github.com/MaizeDev/FinderTools/releases)
 
 ## V1.1.2 更新内容
 
@@ -74,17 +55,17 @@ FinderTools 是一款简单、轻量的 **Mac 鼠标右键管理工具**，帮�
 
 ## 测试环境
 
-- 本版本在 macOS 27.2.1 上使用 Xcode 27.2（Swift 6）构建，79 项单元测试全部通过。
+- 本版本在 macOS 27.0.1 上使用 Xcode 27.1（Swift 6）构建和测试。
 - 尚未在 macOS 26.x 上实测。
 
 ## 下载与安装
 
-1. 前往 [Releases](https://github.com/MaizeDev/FinderTools/releases) 下载 `FinderTools-1.2.0.dmg`。
+1. 前往 [Releases](https://github.com/MaizeDev/FinderTools/releases) 下载 `FinderTools-1.1.2.dmg`。
 2. 打开 DMG，窗口里会显示 `FinderTools`、`Applications` 替身和一份中英双语的 `安装说明 Install Guide.txt`；把 `FinderTools` 拖到 `Applications` 上。
 3. 双击“应用程序”中的 FinderTools，启动一次并让它在后台保持运行；关闭主窗口不会退出 App。
 4. 如果 macOS 阻止打开，请前往“系统设置 → 隐私与安全性”，在页面下方点击“仍要打开”，然后在确认窗口中点击“打开”。
 
-> 当前 V1.2.0 尚未使用 Apple Developer 证书签名和公证，因此第一次打开时会出现无法验证开发者的安全提示。软件源代码完全公开，可以在本仓库查看。
+> 当前 V1.1.2 尚未使用 Apple Developer 证书签名和公证，因此第一次打开时会出现无法验证开发者的安全提示。软件源代码完全公开，可以在本仓库查看。
 
 ## 首次使用
 
@@ -113,19 +94,21 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 2. 选择 `FinderTools` Scheme。
 3. 点击运行按钮进行编译。
 
-项目内的 `script/build_and_run.sh` 可以完成本地编译、安装和启动；`./script/build_menu_trial.sh` 构建与已安装版本并存的试用版（独立的 bundle id、设置与扩展，不替换 `/Applications` 里的程序）。
+项目内的 `script/build_and_run.sh` 可以完成本地编译、安装和启动。
 
-发布 DMG 由独立的打包工具仓库 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成，本仓库只保留脚本和安装说明：
+发布 DMG 由独立的打包工具 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成。先构建 Release 产物，再交给 `make-dmg`：
 
 ```bash
-git clone https://github.com/MaizeDev/dmgkit "$HOME/Desktop/Github 项目/dmgkit"
-./script/package_release.sh            # 版本号默认读 MARKETING_VERSION
-./script/package_release.sh 1.2.0      # 也可以显式指定
+xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
+  -configuration Release -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath .build/ReleaseDerivedData \
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES clean build
+
+make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
+  -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
-- 打包脚本依次查找：`$DMGKIT_DIR`、仓库同级的 `../dmgkit`、`$HOME/Desktop/Github 项目/dmgkit`、`PATH` 里的 `make-dmg`。
-- 背景、图标位置、窗口尺寸、签名文字全部在 dmgkit 里维护；改样式只需改 dmgkit 并重新打包，安装说明仍是本仓库的 `doc/dmg/install-guide.txt`（通过 `make-dmg --guide` 传入）。
-- 输出 `dist/FinderTools-<版本>.dmg`，脚本会校验签名、核对版本、`hdiutil verify`，并打印大小与 SHA-256。
+输出 `dist/FinderTools-<版本>.dmg`，`make-dmg` 会打印大小与 SHA-256。窗口版式、背景、签名都在 dmgkit 里维护，中英双语安装说明仍在本仓库的 `doc/dmg/install-guide.txt`。详见 [doc/dmg/README.md](doc/dmg/README.md)。
 
 ## 反馈
 

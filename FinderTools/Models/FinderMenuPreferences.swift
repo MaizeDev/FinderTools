@@ -15,19 +15,6 @@ enum FinderMenuPreferences {
     static let newFileDefaults: [(id: String, isEnabled: Bool)] =
         NewFileType.allCases.map { ($0.preferenceID, $0.isEnabledByDefault) }
 
-    static var layout: MenuLayout {
-        get {
-            guard let data = store.data(forKey: "menu.layout"),
-                  let layout = try? JSONDecoder().decode(MenuLayout.self, from: data) else { return MenuLayout() }
-            return layout
-        }
-        set {
-            guard let data = try? JSONEncoder().encode(newValue) else { return }
-            store.set(data, forKey: "menu.layout")
-            notifyExtension()
-        }
-    }
-
     private static let applicationCatalogKey = "installedApplicationCatalog"
     private static let applicationCatalogRefreshDateKey = "installedApplicationCatalogRefreshDate"
 
@@ -102,7 +89,7 @@ enum FinderMenuPreferences {
     /// 必须包含被关闭的应用：拆分后扩展手里有完整的应用目录（含图标），
     /// 它靠这份设置判断每个 App 是否显示；缺项会被 `applicationSetting(for:)`
     /// 当成“旧配置没有这一项”回退到默认值，导致已关闭的精选 App 又冒出来。
-    static var settingsConfiguration: MenuConfiguration {
+    private static var settingsConfiguration: MenuConfiguration {
         let applications = storedApplications
         let applicationSettings = settings(
             group: "application",
@@ -116,9 +103,7 @@ enum FinderMenuPreferences {
             applicationOptions: nil,
             // 第 19 步：扩展不再用授权路径限制菜单；仍随设置段发送，
             // 让升级期间还在运行的旧扩展进程与回滚版本继续工作（新扩展会忽略它）。
-            authorizedFolderPaths: FolderAccessManager.shared.authorizedFolderPaths,
-            layout: layout,
-            customMenuEnabled: store.bool(forKey: MenuConfiguration.customMenuKey)
+            authorizedFolderPaths: FolderAccessManager.shared.authorizedFolderPaths
         )
     }
 

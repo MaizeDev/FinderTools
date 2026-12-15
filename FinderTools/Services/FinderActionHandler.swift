@@ -14,18 +14,23 @@ final class FinderActionHandler {
     private var createRateLimiter = CreateRateLimiter()
 
     func handle(_ commandURL: URL) {
-        do {
-            execute(try FinderCommand(url: commandURL).action)
-        } catch {
-            logger.error("Ignored an invalid Finder action URL")
-            if commandURL.scheme == FinderToolsChannel.scheme {
-                ActionAlerts.showError("操作失败", message: error.localizedDescription)
-            }
-        }
+        handle(commandURL, isRetry: false)
     }
 
-    func execute(_ action: FinderCommand.Action, isRetry: Bool = false) {
-        let command = FinderCommand(action: action)
+    /// - Parameter isRetry: 已经自动重试过一次。为 `true` 时不再弹授权提示，直接报错结束，
+    ///   保证每条命令最多自动重试一次（B-04）。
+    private func handle(_ commandURL: URL, isRetry: Bool) {
+        let command: FinderCommand
+        do {
+            command = try FinderCommand(url: commandURL)
+        } catch {
+            logger.error("Ignored an invalid Finder action URL: \(commandURL.absoluteString, privacy: .public)")
+            if commandURL.scheme == "findertools" {
+                ActionAlerts.showError("操作失败", message: error.localizedDescription)
+            }
+            return
+        }
+
         do {
             // 与授权无关的参数校验先做，恶意 URL 不会触发授权提示（B-03）。
             let validator = currentValidator()
@@ -34,7 +39,7 @@ final class FinderActionHandler {
             // 第 19 步：系统敏感位置不请求授权，只给一次简短提示并结束。
             guard AuthorizationLocationPolicy.areTargetsSupported(command.targetURLs) else {
                 logger.notice(
-                    "Ignored a Finder action in an unsupported location"
+                    "Ignored a Finder action in an unsupported location: \(commandURL.absoluteString, privacy: .public)"
                 )
                 ActionAlerts.showUnsupportedLocation(for: command.targetURLs)
                 return
@@ -45,7 +50,7 @@ final class FinderActionHandler {
                 guard let accessToken = requestAccessIfNeeded(
                     to: [directoryURL],
                     suggestedDirectory: directoryURL,
-                    action: action,
+                    commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
                 try validator.validateAuthorizedTargets(command)
@@ -61,7 +66,7 @@ final class FinderActionHandler {
                 guard let accessToken = requestAccessIfNeeded(
                     to: [directoryURL],
                     suggestedDirectory: directoryURL,
-                    action: action,
+                    commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
                 try validator.validateAuthorizedTargets(command)
@@ -71,7 +76,7 @@ final class FinderActionHandler {
                 guard let accessToken = requestAccessIfNeeded(
                     to: itemURLs,
                     suggestedDirectory: ActionAlerts.suggestedAuthorizationDirectory(for: itemURLs),
-                    action: action,
+                    commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
                 try validator.validateAuthorizedTargets(command)
@@ -81,7 +86,7 @@ final class FinderActionHandler {
                 guard let accessToken = requestAccessIfNeeded(
                     to: itemURLs,
                     suggestedDirectory: ActionAlerts.suggestedAuthorizationDirectory(for: itemURLs),
-                    action: action,
+                    commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
                 try validator.validateAuthorizedTargets(command)
@@ -108,7 +113,7 @@ final class FinderActionHandler {
     private func requestAccessIfNeeded(
         to targetURLs: [URL],
         suggestedDirectory: URL,
-        action: FinderCommand.Action,
+        commandURL: URL,
         isRetry: Bool
     ) -> FolderAccessToken? {
         if let accessToken = FolderAccessManager.shared.beginAccess(to: targetURLs) {
@@ -126,7 +131,7 @@ final class FinderActionHandler {
 
         if ActionAlerts.requestFolderAuthorization(for: targetURLs, suggestedDirectory: suggestedDirectory) {
             // 新授权已覆盖全部目标：只自动重试一次。
-            execute(action, isRetry: true)
+            handle(commandURL, isRetry: true)
         }
         return nil
     }

@@ -68,45 +68,19 @@ final class FinderSync: FIFinderSync {
             return nil
         }
 
-        let controller = FIFinderSyncController.default()
-        let standard: NSMenu?
-        let selection: [URL]
-        let isBackground: Bool
         switch menuKind {
         case .contextualMenuForContainer:
-            guard let directory = controller.targetedURL() else { return nil }
-            selection = [directory]
-            isBackground = true
-            standard = menuBuilder.makeCreateMenu(targetedURL: directory, target: self)
+            return menuBuilder.makeCreateMenu(
+                targetedURL: FIFinderSyncController.default().targetedURL(),
+                target: self
+            )
         case .contextualMenuForItems:
-            guard let urls = controller.selectedItemURLs(), !urls.isEmpty else { return nil }
-            selection = urls
-            isBackground = false
-            standard = menuBuilder.makeOpenWithMenu(selectedURLs: urls, target: self)
+            return menuBuilder.makeOpenWithMenu(
+                selectedURLs: FIFinderSyncController.default().selectedItemURLs(),
+                target: self
+            )
         default:
             return nil
-        }
-        guard configurationStore.settings.customMenuEnabled == true, MainAppLiveness.runningHostURL() != nil,
-              selection.count <= MenuConfiguration.maximumMenuItems, selection.allSatisfy(\.isFileURL) else { return standard }
-        let menu = standard ?? NSMenu(title: "")
-        let entry = NSMenuItem(title: MenuConfiguration.customMenuTitle, action: #selector(showCustomMenu(_:)), keyEquivalent: "")
-        entry.target = self
-        entry.tag = isBackground ? 1 : 0
-        entry.image = NSImage(systemSymbolName: "list.bullet.indent", accessibilityDescription: nil)
-        menu.insertItem(entry, at: 0)
-        return menu
-    }
-
-    @objc private func showCustomMenu(_ sender: NSMenuItem) {
-        let controller = FIFinderSyncController.default()
-        if sender.tag == 1 {
-            guard let directory = controller.targetedURL() else { return }
-            commands.showMenu(scope: "background", urls: [directory])
-        } else {
-            guard let urls = controller.selectedItemURLs(), !urls.isEmpty else { return }
-            let first = SelectionItem.make(for: urls[0])
-            let folder = urls.count == 1 && first.isDirectory && !first.isPackage
-            commands.showMenu(scope: folder ? "folder" : "file", urls: urls)
         }
     }
 

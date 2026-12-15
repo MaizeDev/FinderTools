@@ -26,24 +26,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        let commandURLs = urls.filter { $0.scheme == FinderToolsChannel.scheme }
+        let commandURLs = urls.filter { $0.scheme == "findertools" }
         guard !commandURLs.isEmpty else { return }
 
         receivedFinderActionDuringLaunch = true
         logger.notice("Received \(commandURLs.count, privacy: .public) Finder action(s) in the background")
         for url in commandURLs {
-            if url.host == "menu" {
-                guard UserDefaults.standard.bool(forKey: MenuConfiguration.customMenuKey),
-                      let selection = CustomSelection(request: url) else { continue }
-                Task { @MainActor in CustomMenuPresenter.shared.present(selection) }
-            } else {
-                FinderActionHandler.shared.handle(url)
-            }
+            FinderActionHandler.shared.handle(url)
         }
-    }
-
-    func applicationWillTerminate(_ notification: Notification) {
-        AutomaticMenuController.shared.stop()
     }
 
     func applicationShouldHandleReopen(
@@ -85,7 +75,7 @@ struct FinderToolsApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup(FinderToolsChannel.name, id: "main") {
+        WindowGroup("FinderTools", id: "main") {
             ContentView()
                 .environment(ApplicationCatalog.shared)
         }
