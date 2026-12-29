@@ -95,6 +95,19 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertNil(decoded.applicationOptions)
     }
 
+    func testCatalogEncodingUsesStableKeysWithoutReorderingApplications() throws {
+        let catalog = [application, try XCTUnwrap(ApplicationMenuOption.defaults.first)]
+
+        let data = try ApplicationMenuOption.encodeCatalog(catalog)
+        let object = try JSONSerialization.jsonObject(with: data)
+        let sortedData = try JSONSerialization.data(withJSONObject: object, options: .sortedKeys)
+        XCTAssertEqual(data, sortedData)
+
+        let decoded = try JSONDecoder().decode([ApplicationMenuOption].self, from: data)
+        XCTAssertEqual(decoded.map(\.preferenceID), catalog.map(\.preferenceID))
+        XCTAssertEqual(data, try ApplicationMenuOption.encodeCatalog(decoded))
+    }
+
     // MARK: - C-05 向后兼容
 
     /// 升级前的主 App / 扩展发来的 JSON 没有 `authorizedFolderPaths` 键，必须能解码成 nil。

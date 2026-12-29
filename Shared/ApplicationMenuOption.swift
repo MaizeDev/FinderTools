@@ -22,6 +22,14 @@ nonisolated struct ApplicationMenuOption: Identifiable, Codable, Sendable {
     let isBundleOpener: Bool
     let menuIconData: Data?
 
+    /// Config sync compares encoded snapshots byte-for-byte. Stable key order keeps
+    /// an unchanged catalog from looking new after a refresh or process restart.
+    static func encodeCatalog(_ applications: [Self]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(applications)
+    }
+
     var id: String { preferenceID }
 
     var url: URL { URL(fileURLWithPath: path) }

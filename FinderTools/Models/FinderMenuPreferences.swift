@@ -53,15 +53,13 @@ enum FinderMenuPreferences {
     }
 
     static func updateApplications(_ applications: [ApplicationMenuOption]) {
-        guard let data = try? JSONEncoder().encode(applications) else { return }
-        let previousData = store.data(forKey: applicationCatalogKey)
-        store.set(data, forKey: applicationCatalogKey)
+        guard let data = try? ApplicationMenuOption.encodeCatalog(applications) else { return }
         store.set(Date(), forKey: applicationCatalogRefreshDateKey)
 
-        // 目录没有变化就不广播（后台扫描每次启动都会跑一次）；有变化时设置段的
-        // 应用默认值集合也一起变，所以两段一起发。这里直接复用刚编码好的目录
-        // JSON，避免第二次编码（C-06）。
-        guard data != previousData else { return }
+        // 目录没有变化就不重写大负载、不广播；刷新时间始终更新。有变化时两段一起发，
+        // 直接复用刚编码好的目录 JSON，避免第二次编码（C-06）。
+        guard data != store.data(forKey: applicationCatalogKey) else { return }
+        store.set(data, forKey: applicationCatalogKey)
         scheduleBroadcast(settingsChanged: true, catalogData: data)
     }
 
