@@ -19,7 +19,7 @@ nonisolated enum PathContainment {
 
     /// `target` 等于 `folder` 或位于 `folder` 之内时返回 `true`。
     static func isInside(_ target: URL, folder: URL) -> Bool {
-        isPrefix(canonicalURL(folder), of: canonicalURL(target))
+        Folder(folder).contains(canonicalURL(target).pathComponents)
     }
 
     /// 两个 URL 指向同一路径。用于“这个文件夹是否已经授权过”的去重。
@@ -29,14 +29,63 @@ nonisolated enum PathContainment {
         return isPrefix(lhsURL, of: rhsURL) && isPrefix(rhsURL, of: lhsURL)
     }
 
-    private static func isPrefix(_ base: URL, of candidate: URL) -> Bool {
-        let baseComponents = base.pathComponents
-        let candidateComponents = candidate.pathComponents
-        guard candidateComponents.count >= baseComponents.count else { return false }
+    /// 一次匹配中复用授权目录的规范路径和卷规则。
+    private struct Folder {
+        private let components: [String]
+        private let isCaseSensitive: Bool
+        let canonicalPathLength: Int
 
-        let isCaseSensitive = isCaseSensitiveVolume(base)
-        return zip(baseComponents, candidateComponents).allSatisfy { baseComponent, candidateComponent in
-            isCaseSensitive
+        init(_ url: URL) {
+            let canonicalURL = PathContainment.canonicalURL(url)
+            components = canonicalURL.pathComponents
+            isCaseSensitive = PathContainment.isCaseSensitiveVolume(canonicalURL)
+            canonicalPathLength = canonicalURL.path.count
+        }
+
+        func contains(_ targetComponents: [String]) -> Bool {
+            PathContainment.isPrefix(components, of: targetComponents, caseSensitive: isCaseSensitive)
+        }
+    }
+
+    /// 按原顺序列出未覆盖的目标；多选时每个目标只展开一次符号链接。
+    static func uncoveredTargets(_ targets: [URL], folders: [URL]) -> [URL] {
+        guard !targets.isEmpty, !folders.isEmpty else { return targets }
+        let scopes = folders.map(Folder.init)
+        return targets.filter { target in
+            let targetComponents = canonicalURL(target).pathComponents
+            return !scopes.contains { $0.contains(targetComponents) }
+        }
+    }
+
+    /// 为每个目标选最具体的授权目录；任何目标未被覆盖就返回 nil。
+    /// 保留书签原始 URL 和首次匹配的顺序，以便调用方按原方式开启安全作用域。
+    static func mostSpecificFolders(for targets: [URL], in folders: [URL]) -> [URL]? {
+        guard !targets.isEmpty else { return [] }
+        guard !folders.isEmpty else { return nil }
+        let candidates = folders.map { (url: $0, scope: Folder($0)) }
+        var matches: [URL] = []
+        for target in targets {
+            let targetComponents = canonicalURL(target).pathComponents
+            guard let match = candidates.lazy
+                .filter({ $0.scope.contains(targetComponents) })
+                .max(by: { $0.scope.canonicalPathLength < $1.scope.canonicalPathLength }) else {
+                return nil
+            }
+            if !matches.contains(where: { $0 == match.url || areEquivalent($0, match.url) }) {
+                matches.append(match.url)
+            }
+        }
+        return matches
+    }
+
+    private static func isPrefix(_ base: URL, of candidate: URL) -> Bool {
+        isPrefix(base.pathComponents, of: candidate.pathComponents, caseSensitive: isCaseSensitiveVolume(base))
+    }
+
+    private static func isPrefix(_ base: [String], of candidate: [String], caseSensitive: Bool) -> Bool {
+        guard candidate.count >= base.count else { return false }
+        return zip(base, candidate).allSatisfy { baseComponent, candidateComponent in
+            caseSensitive
                 ? baseComponent == candidateComponent
                 : baseComponent.compare(candidateComponent, options: .caseInsensitive) == .orderedSame
         }

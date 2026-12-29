@@ -113,7 +113,10 @@ final class FolderAccessManager {
     }
 
     func beginAccess(to targetURLs: [URL]) -> FolderAccessToken? {
-        guard !targetURLs.isEmpty, let foldersToAccess = matchingFolders(for: targetURLs) else { return nil }
+        guard !targetURLs.isEmpty,
+              let foldersToAccess = PathContainment.mostSpecificFolders(
+                  for: targetURLs, in: availableFolderURLs
+              ) else { return nil }
 
         var accessedFolders: [URL] = []
         for folderURL in foldersToAccess {
@@ -128,39 +131,15 @@ final class FolderAccessManager {
         return FolderAccessToken(folderURLs: accessedFolders)
     }
 
-    /// 只读：判断目标是否已被某个可用的授权文件夹覆盖。
-    /// 用于授权后确认目标已被覆盖；不会开始访问，也不写存储。
-    func isAuthorized(_ targetURL: URL) -> Bool {
-        matchingFolders(for: [targetURL]) != nil
+    /// 授权面板确认后，按整批目标检查覆盖范围，仅解析一次已保存的书签。
+    /// 只读：不会开始访问，也不写存储。
+    func uncoveredTargets(_ targetURLs: [URL]) -> [URL] {
+        guard !targetURLs.isEmpty else { return [] }
+        return PathContainment.uncoveredTargets(targetURLs, folders: availableFolderURLs)
     }
 
-    /// 只读：为每个目标找出覆盖它的最深层授权文件夹，并跳过不可用记录
-    /// （例如外置硬盘没插时不可能开始访问）。
-    private func matchingFolders(for targetURLs: [URL]) -> [URL]? {
-        let accessibleFolders = store.resolvedRecords()
-            .filter(\.isAvailable)
-            .compactMap(\.url)
-
-        var folders: [URL] = []
-
-        for targetURL in targetURLs {
-            guard let matchingFolder = accessibleFolders
-                .filter({ PathContainment.isInside(targetURL, folder: $0) })
-                .max(by: {
-                    PathContainment.canonicalPath($0).count < PathContainment.canonicalPath($1).count
-                })
-            else {
-                return nil
-            }
-
-            if !folders.contains(where: {
-                PathContainment.areEquivalent($0, matchingFolder)
-            }) {
-                folders.append(matchingFolder)
-            }
-        }
-
-        return folders
+    private var availableFolderURLs: [URL] {
+        store.resolvedRecords().filter(\.isAvailable).compactMap(\.url)
     }
 
     /// 迁移旧格式并重建过期书签；只有确实需要迁移或更新时才写回。

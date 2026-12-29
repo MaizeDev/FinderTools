@@ -104,7 +104,7 @@ enum ActionAlerts {
             }
 
             // 授权后先确认目标是否真的被覆盖，避免“选了无关文件夹 → 再弹一次提示”的循环。
-            let uncoveredTargets = targetURLs.filter { !FolderAccessManager.shared.isAuthorized($0) }
+            let uncoveredTargets = FolderAccessManager.shared.uncoveredTargets(targetURLs)
             guard uncoveredTargets.isEmpty else {
                 showError(
                     "所选文件夹不包含要操作的项目",

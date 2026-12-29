@@ -53,6 +53,42 @@ final class PathContainmentTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: realFolder.appendingPathComponent(descendant).path))
         XCTAssertTrue(PathContainment.isInside(link.appendingPathComponent(descendant), folder: realFolder))
         XCTAssertTrue(PathContainment.areEquivalent(link, realFolder))
+        XCTAssertTrue(PathContainment.uncoveredTargets(
+            [link.appendingPathComponent(descendant)], folders: [realFolder]
+        ).isEmpty)
+    }
+
+    func testBatchCoverageKeepsOnlyUncoveredTargetsInOrder() {
+        let sibling = URL(fileURLWithPath: "/Users/test/Desktop-old/file.txt")
+        let documents = URL(fileURLWithPath: "/Users/test/Documents", isDirectory: true)
+        let downloads = URL(fileURLWithPath: "/Users/test/Downloads", isDirectory: true)
+        let targets = [sibling, desktop, documents.appendingPathComponent("a.txt"), downloads]
+
+        XCTAssertEqual(PathContainment.uncoveredTargets(targets, folders: [desktop, documents]), [sibling, downloads])
+        XCTAssertEqual(PathContainment.uncoveredTargets(targets, folders: []), targets)
+        XCTAssertTrue(PathContainment.uncoveredTargets([], folders: [desktop]).isEmpty)
+    }
+
+    func testMostSpecificFoldersDeduplicatesInFirstMatchOrder() {
+        let home = desktop.deletingLastPathComponent()
+        let documents = home.appendingPathComponent("Documents", isDirectory: true)
+        let targets = [
+            documents.appendingPathComponent("draft.txt"),
+            desktop.appendingPathComponent("notes.txt"),
+            documents.appendingPathComponent("final.txt"),
+            home.appendingPathComponent("file.txt")
+        ]
+
+        XCTAssertEqual(
+            PathContainment.mostSpecificFolders(for: targets, in: [home, desktop, documents]),
+            [documents, desktop, home]
+        )
+    }
+
+    func testMostSpecificFoldersRejectsTheEntireSelectionIfOneTargetIsOutside() {
+        let outside = URL(fileURLWithPath: "/Users/test/Desktop-old/file.txt")
+        XCTAssertNil(PathContainment.mostSpecificFolders(for: [desktop, outside], in: [desktop]))
+        XCTAssertNil(PathContainment.mostSpecificFolders(for: [desktop], in: []))
     }
 
     func testEquivalentIgnoresStandardization() {
