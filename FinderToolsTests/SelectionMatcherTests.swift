@@ -195,11 +195,9 @@ final class SelectionMatcherTests: XCTestCase {
 
     // MARK: - 元数据来自文件系统（C-03）
 
-    func testSelectionItemReadsFileSystemMetadata() throws {
-        let directoryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directoryURL) }
+    func testSelectionItemReadsFileSystemMetadata() {
+        let directoryURL = URL(fileURLWithPath: "/System/Library", isDirectory: false)
+        XCTAssertFalse(directoryURL.hasDirectoryPath)
 
         let item = SelectionItem.make(for: directoryURL)
         XCTAssertTrue(item.isDirectory)

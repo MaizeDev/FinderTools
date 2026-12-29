@@ -31,37 +31,27 @@ final class PathContainmentTests: XCTestCase {
     }
 
     func testCaseSensitivityFollowsVolume() throws {
-        let fileManager = FileManager.default
-        let base = fileManager.temporaryDirectory
-            .appendingPathComponent("PathContainmentTests-\(UUID().uuidString)", isDirectory: true)
-        try fileManager.createDirectory(at: base, withIntermediateDirectories: true)
-        defer { try? fileManager.removeItem(at: base) }
-
-        let upperCased = base.deletingLastPathComponent()
-            .appendingPathComponent(base.lastPathComponent.uppercased(), isDirectory: true)
-        let isCaseSensitive = (try? base.resourceValues(
+        let base = URL(fileURLWithPath: "/System/Library", isDirectory: true)
+        let upperCased = URL(fileURLWithPath: "/System/LIBRARY", isDirectory: true)
+        let isCaseSensitive = try XCTUnwrap(base.resourceValues(
             forKeys: [.volumeSupportsCaseSensitiveNamesKey]
-        ))?.volumeSupportsCaseSensitiveNames ?? false
+        ).volumeSupportsCaseSensitiveNames)
 
-        // APFS 默认不区分大小写：同一文件夹的大小写变体应视为同一个路径。
         XCTAssertEqual(PathContainment.isInside(upperCased, folder: base), !isCaseSensitive)
     }
 
     func testResolvesSymbolicLinks() throws {
-        let fileManager = FileManager.default
-        let base = fileManager.temporaryDirectory
-            .appendingPathComponent("PathContainmentTests-\(UUID().uuidString)", isDirectory: true)
-        let realFolder = base.appendingPathComponent("real", isDirectory: true)
-        try fileManager.createDirectory(at: realFolder, withIntermediateDirectories: true)
-        // 目标必须真实存在，`resolvingSymlinksInPath()` 才会展开路径中的符号链接。
-        try Data().write(to: realFolder.appendingPathComponent("a.txt"))
-        defer { try? fileManager.removeItem(at: base) }
-
-        let link = base.appendingPathComponent("link", isDirectory: true)
-        try fileManager.createSymbolicLink(at: link, withDestinationURL: realFolder)
-
-        // 通过符号链接访问，等价于直接访问真实目录。
-        XCTAssertTrue(PathContainment.isInside(link.appendingPathComponent("a.txt"), folder: realFolder))
+        // Use the system time-zone symlink and a real descendant without creating fixtures.
+        let link = URL(fileURLWithPath: "/usr/share/zoneinfo", isDirectory: true)
+        let target = try FileManager.default.destinationOfSymbolicLink(atPath: link.path)
+        let realFolder = URL(
+            fileURLWithPath: target,
+            isDirectory: true,
+            relativeTo: link.deletingLastPathComponent()
+        ).absoluteURL
+        let descendant = "Etc/UTC"
+        XCTAssertTrue(FileManager.default.fileExists(atPath: realFolder.appendingPathComponent(descendant).path))
+        XCTAssertTrue(PathContainment.isInside(link.appendingPathComponent(descendant), folder: realFolder))
         XCTAssertTrue(PathContainment.areEquivalent(link, realFolder))
     }
 

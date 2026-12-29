@@ -2,54 +2,41 @@ import XCTest
 @testable import FinderTools
 
 final class AppPreferencesTests: XCTestCase {
-    private var suiteName = ""
-    private var defaults: UserDefaults?
+    // Each test owns a distinct suite; never clear a domain or fall back to the app's preferences.
+    private let suiteName = "com.wheat.FinderToolsTests.preferences.\(UUID().uuidString)"
 
-    override func setUp() {
-        super.setUp()
-        suiteName = "com.wheat.FinderToolsTests.preferences.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
+    private func preferences() throws -> AppPreferences {
+        AppPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
     }
 
-    override func tearDown() {
-        defaults?.removePersistentDomain(forName: suiteName)
-        defaults = nil
-        suiteName = ""
-        super.tearDown()
+    func testDefaultKeepsDockIcon() throws {
+        XCTAssertFalse(try preferences().hideDockIconAfterLastWindowClosed)
     }
 
-    private func preferences() -> AppPreferences {
-        AppPreferences(defaults: defaults ?? .standard)
-    }
+    func testSettingIsPersisted() throws {
+        try preferences().hideDockIconAfterLastWindowClosed = true
 
-    func testDefaultKeepsDockIcon() {
-        XCTAssertFalse(preferences().hideDockIconAfterLastWindowClosed)
-    }
-
-    func testSettingIsPersisted() {
-        preferences().hideDockIconAfterLastWindowClosed = true
-
-        let reloaded = AppPreferences(defaults: UserDefaults(suiteName: suiteName) ?? .standard)
+        let reloaded = try preferences()
         XCTAssertTrue(reloaded.hideDockIconAfterLastWindowClosed)
     }
 
-    func testSettingCanBeTurnedOffAgain() {
-        preferences().hideDockIconAfterLastWindowClosed = true
-        preferences().hideDockIconAfterLastWindowClosed = false
+    func testSettingCanBeTurnedOffAgain() throws {
+        try preferences().hideDockIconAfterLastWindowClosed = true
+        try preferences().hideDockIconAfterLastWindowClosed = false
 
-        XCTAssertFalse(preferences().hideDockIconAfterLastWindowClosed)
+        XCTAssertFalse(try preferences().hideDockIconAfterLastWindowClosed)
     }
 
     // MARK: - 第 20 步：登录启动提示条
 
-    func testLaunchAtLoginHintIsShownByDefault() {
-        XCTAssertFalse(preferences().hasDismissedLaunchAtLoginHint)
+    func testLaunchAtLoginHintIsShownByDefault() throws {
+        XCTAssertFalse(try preferences().hasDismissedLaunchAtLoginHint)
     }
 
-    func testLaunchAtLoginHintDismissalIsPersisted() {
-        preferences().hasDismissedLaunchAtLoginHint = true
+    func testLaunchAtLoginHintDismissalIsPersisted() throws {
+        try preferences().hasDismissedLaunchAtLoginHint = true
 
-        let reloaded = AppPreferences(defaults: UserDefaults(suiteName: suiteName) ?? .standard)
+        let reloaded = try preferences()
         XCTAssertTrue(reloaded.hasDismissedLaunchAtLoginHint)
     }
 }
