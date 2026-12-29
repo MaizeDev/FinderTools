@@ -94,7 +94,9 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 2. 选择 `FinderTools` Scheme。
 3. 点击运行按钮进行编译。
 
-项目内的 `script/build_and_run.sh` 可以完成本地编译、安装和启动。
+运行 `./script/build_and_run.sh` 会构建并打开 `.build/DerivedData` 中的 Debug App。`--build` 只构建不打开，`--test` 运行单元测试，`--verify` 检查当前仓库构建的 App 进程是否已启动。脚本不会覆盖已安装的 App、修改访达扩展设置或重启访达。
+
+测试访达菜单时，请先退出其他 FinderTools 副本，再打开 Debug App，并在系统设置中启用它的访达扩展。随后用可丢弃的文件或文件夹验证菜单。构建通过或 `--verify` 成功，并不代表扩展已经启用或菜单已经验收。
 
 发布 DMG 由独立的打包工具 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成。先构建 Release 产物，再交给 `make-dmg`：
 

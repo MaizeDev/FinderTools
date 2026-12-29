@@ -94,7 +94,9 @@ You need Xcode 27.1 or later (the version this release was built and tested with
 2. Select the `FinderTools` scheme.
 3. Click the Run button to build the app.
 
-The `script/build_and_run.sh` script builds, installs, and launches the app locally.
+Run `./script/build_and_run.sh` to build and open the Debug app under `.build/DerivedData`. Use `--build` to build without opening it, `--test` to run the unit tests, or `--verify` to check that the checkout’s app process started. The script does not replace an installed copy, change Finder extension settings, or restart Finder.
+
+For Finder menu testing, quit other FinderTools copies first, open the Debug app, and enable its Finder extension in System Settings. Then check the menu on a disposable file or folder. A successful build or `--verify` run confirms neither extension activation nor menu behavior.
 
 Release disk images are built with the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool. Build a Release product, then hand it to `make-dmg`:
 
