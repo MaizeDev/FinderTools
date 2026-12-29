@@ -1,0 +1,57 @@
+import XCTest
+@testable import FinderTools
+
+final class AppDiscoveryTests: XCTestCase {
+    func testEnabledDefaultWinsEvenWhenItsPathIsLonger() {
+        let disabled = option(id: "editor", path: "/A.app", enabled: false)
+        let enabled = option(id: "editor", path: "/Applications/A.app")
+
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [disabled, enabled]).map(\.path), [enabled.path])
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [enabled, disabled]).map(\.path), [enabled.path])
+    }
+
+    func testShorterPathWinsAmongEquallyEnabledInstallations() {
+        let long = option(id: "editor", path: "/Applications/A.app")
+        let short = option(id: "editor", path: "/B.app")
+
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [long, short]).map(\.path), [short.path])
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [short, long]).map(\.path), [short.path])
+    }
+
+    func testEqualLengthPathsChooseTheSameInstallationInEitherOrder() {
+        let first = option(id: "editor", path: "/Applications/A.app")
+        let second = option(id: "editor", path: "/Applications/B.app")
+
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [first, second]).map(\.path), [first.path])
+        XCTAssertEqual(AppDiscovery.menuOptions(from: [second, first]).map(\.path), [first.path])
+    }
+
+    func testCatalogSortsByDefaultThenNameAndBreaksTiesByID() {
+        let options = [
+            option(id: "disabled", name: "A", path: "/Disabled.app", enabled: false),
+            option(id: "z-editor", name: "Editor", path: "/Z.app"),
+            option(id: "a-editor", name: "Editor", path: "/A.app"),
+            option(id: "number10", name: "Editor 10", path: "/Editor10.app"),
+            option(id: "number2", name: "Editor 2", path: "/Editor2.app")
+        ]
+
+        let expected = ["a-editor", "z-editor", "number2", "number10", "disabled"]
+        XCTAssertEqual(AppDiscovery.menuOptions(from: options).map(\.preferenceID), expected)
+        XCTAssertEqual(AppDiscovery.menuOptions(from: options.reversed()).map(\.preferenceID), expected)
+    }
+
+    private func option(
+        id: String,
+        name: String = "Editor",
+        path: String,
+        enabled: Bool = true
+    ) -> ApplicationMenuOption {
+        ApplicationMenuOption(
+            preferenceID: id,
+            name: name,
+            path: path,
+            fallbackSymbol: "app",
+            isEnabledByDefault: enabled
+        )
+    }
+}

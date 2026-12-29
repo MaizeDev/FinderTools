@@ -78,16 +78,21 @@ enum AppDiscovery {
             }
         }
 
+        return menuOptions(from: applicationsByPath.values)
+    }
+
+    /// Keep the existing preference for enabled defaults and shorter paths.
+    /// Explicit tie-breaks make duplicate selection and menu order independent of dictionary iteration.
+    nonisolated static func menuOptions(
+        from applications: some Sequence<ApplicationMenuOption>
+    ) -> [ApplicationMenuOption] {
         var applicationsByID: [String: ApplicationMenuOption] = [:]
-        for application in applicationsByPath.values {
+        for application in applications {
             guard let existing = applicationsByID[application.preferenceID] else {
                 applicationsByID[application.preferenceID] = application
                 continue
             }
-
-            if (!existing.isEnabledByDefault && application.isEnabledByDefault)
-                || (existing.isEnabledByDefault == application.isEnabledByDefault
-                    && application.path.count < existing.path.count) {
+            if isPreferredInstallation(application, over: existing) {
                 applicationsByID[application.preferenceID] = application
             }
         }
@@ -96,8 +101,25 @@ enum AppDiscovery {
             if left.isEnabledByDefault != right.isEnabledByDefault {
                 return left.isEnabledByDefault
             }
-            return left.name.localizedStandardCompare(right.name) == .orderedAscending
+            let nameOrder = left.name.localizedStandardCompare(right.name)
+            if nameOrder != .orderedSame {
+                return nameOrder == .orderedAscending
+            }
+            return left.preferenceID < right.preferenceID
         }
+    }
+
+    nonisolated private static func isPreferredInstallation(
+        _ candidate: ApplicationMenuOption,
+        over existing: ApplicationMenuOption
+    ) -> Bool {
+        if candidate.isEnabledByDefault != existing.isEnabledByDefault {
+            return candidate.isEnabledByDefault
+        }
+        if candidate.path.count != existing.path.count {
+            return candidate.path.count < existing.path.count
+        }
+        return candidate.path < existing.path
     }
 
     nonisolated private static func discoveredApplication(
