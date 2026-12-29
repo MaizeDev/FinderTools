@@ -13,8 +13,7 @@ enum FileCreator {
             throw FinderActionError.unsupportedFileType
         }
 
-        let destinationURL = uniqueDestinationURL(in: directoryURL, fileExtension: fileType.fileExtension)
-
+        let destinationURL: URL
         if fileType.usesBlankTemplate {
             // 空白模板随主 App 打包（FinderTools/Resources/blank.*），不再去扩展 bundle 里取。
             guard let templateURL = Bundle.main.url(
@@ -23,25 +22,38 @@ enum FileCreator {
             ) else {
                 throw FinderActionError.missingTemplate(fileType.fileExtension)
             }
-            try FileManager.default.copyItem(at: templateURL, to: destinationURL)
+            destinationURL = try createAtUniqueDestination(in: directoryURL, fileExtension: fileType.fileExtension) {
+                try FileManager.default.copyItem(at: templateURL, to: $0)
+            }
         } else {
-            try Data(fileType.initialText.utf8).write(to: destinationURL, options: .withoutOverwriting)
+            let contents = Data(fileType.initialText.utf8)
+            destinationURL = try createAtUniqueDestination(in: directoryURL, fileExtension: fileType.fileExtension) {
+                try contents.write(to: $0, options: .withoutOverwriting)
+            }
         }
 
         logger.notice("Created a file")
         NSWorkspace.shared.activateFileViewerSelecting([destinationURL])
     }
 
-    private static func uniqueDestinationURL(in directoryURL: URL, fileExtension: String) -> URL {
+    /// `write` 必须在目标已存在时失败，不能覆盖；仅遇到重名时尝试下一个名称。
+    /// 直接尝试独占写入，避免预先检查后被抢占，也能跳过指向不存在文件的符号链接。
+    nonisolated static func createAtUniqueDestination(
+        in directoryURL: URL,
+        fileExtension: String,
+        write: (URL) throws -> Void
+    ) throws -> URL {
         var index = 1
 
         while true {
             let suffix = index == 1 ? "" : " \(index)"
-            let candidate = directoryURL.appendingPathComponent("未命名\(suffix).\(fileExtension)")
-            if !FileManager.default.fileExists(atPath: candidate.path) {
+            let candidate = directoryURL.appendingPathComponent("未命名\(suffix).\(fileExtension)", isDirectory: false)
+            do {
+                try write(candidate)
                 return candidate
+            } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                index += 1
             }
-            index += 1
         }
     }
 }
