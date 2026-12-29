@@ -61,6 +61,51 @@ final class ActionValidatorTests: XCTestCase {
         }
     }
 
+    func testParsesFinderPathsWithReservedCharactersInSelectionOrder() throws {
+        let paths = ["/Users/test/Desktop/中文 空格+&=#%?.txt", "/Users/test/Desktop/Second.txt"]
+        var components = URLComponents()
+        components.scheme = "findertools"
+        for action in ["open", "choose"] {
+            components.host = action
+            let application = action == "open" ? [URLQueryItem(name: "application", value: textEditPath)] : []
+            components.queryItems = application + paths.map { URLQueryItem(name: "item", value: $0) }
+            let url = try XCTUnwrap(components.url)
+            let command = try FinderCommand(url: url)
+            let items = paths.map { URL(fileURLWithPath: $0) }
+            let expected: FinderCommand.Action = action == "open"
+                ? .open(application: URL(fileURLWithPath: textEditPath), items: items)
+                : .choose(items: items)
+            XCTAssertEqual(command.action, expected)
+            XCTAssertEqual(command.targetURLs.map(\.path), paths)
+        }
+    }
+
+    func testParsesTerminalAtRoot() throws {
+        let url = try XCTUnwrap(URL(string: "findertools://terminal?directory=/"))
+        XCTAssertEqual(try FinderCommand(url: url).action, .terminal(directory: URL(fileURLWithPath: "/")))
+    }
+
+    func testRejectsMalformedPathsAndDuplicateScalars() throws {
+        let cases = [
+            "terminal?directory=Desktop",
+            "terminal?directory=/tmp&directory=/Users/test/Desktop",
+            "terminal?directory&directory=/tmp",
+            "create?directory=/tmp&type=txt&type=md",
+            "open?application=TextEdit.app&item=/tmp/a",
+            "open?application=\(textEditPath)&application=\(textEditPath)&item=/tmp/a",
+            "open?application=\(textEditPath)&item=/tmp/a&item=relative.txt",
+            "choose?item=/tmp/a&item=",
+            "choose?item=/tmp/a&item",
+            "choose?item=/tmp/a%00.txt"
+        ]
+        for query in cases {
+            let url = try XCTUnwrap(URL(string: "findertools://" + query))
+            XCTAssertThrowsError(try FinderCommand(url: url), query) { error in
+                XCTAssertEqual(error as? ActionValidationError, .invalidCommand)
+            }
+        }
+    }
+
     // MARK: - 参数校验（与授权无关）
 
     func testCreateRejectsUnsupportedFileType() {

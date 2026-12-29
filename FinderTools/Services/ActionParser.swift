@@ -3,7 +3,7 @@ import Foundation
 /// `findertools://` 解析后的命令。
 ///
 /// 纯类型：不访问 AppKit、不持有状态，便于 `ActionValidator` 做校验和单元测试。
-/// 解析只负责“参数是否齐全”，安全规则全部在 `ActionValidator` 里。
+/// 解析只检查参数格式，文件系统与授权规则由 `ActionValidator` 负责。
 nonisolated struct FinderCommand: Equatable {
     enum Action: Equatable {
         case create(directory: URL, fileExtension: String)
@@ -21,41 +21,46 @@ nonisolated struct FinderCommand: Equatable {
             throw ActionValidationError.invalidCommand
         }
 
-        var values: [String: [String]] = [:]
-        for queryItem in components.queryItems ?? [] {
-            guard let value = queryItem.value else { continue }
-            values[queryItem.name, default: []].append(value)
+        let query = Dictionary(grouping: components.queryItems ?? [], by: \.name)
+
+        func scalar(_ name: String) throws -> String {
+            guard let entries = query[name], entries.count == 1,
+                  let value = entries[0].value, !value.isEmpty else {
+                throw ActionValidationError.invalidCommand
+            }
+            return value
         }
 
-        let itemURLs = (values["item"] ?? []).map { URL(fileURLWithPath: $0) }
+        func fileURL(_ path: String?, isDirectory: Bool = false) throws -> URL {
+            // Foundation otherwise resolves relative input against the working directory.
+            guard let path, path.hasPrefix("/"), !path.utf8.contains(0) else {
+                throw ActionValidationError.invalidCommand
+            }
+            return isDirectory ? URL(fileURLWithPath: path, isDirectory: true) : URL(fileURLWithPath: path)
+        }
+
+        func items() throws -> [URL] {
+            guard let entries = query["item"], !entries.isEmpty else {
+                throw ActionValidationError.invalidCommand
+            }
+            return try entries.map { try fileURL($0.value) }
+        }
 
         switch actionName {
         case "create":
-            guard let directoryPath = values["directory"]?.first, !directoryPath.isEmpty,
-                  let fileExtension = values["type"]?.first, !fileExtension.isEmpty else {
-                throw ActionValidationError.invalidCommand
-            }
-            action = .create(
-                directory: URL(fileURLWithPath: directoryPath, isDirectory: true),
-                fileExtension: fileExtension.lowercased()
+            action = try .create(
+                directory: fileURL(scalar("directory"), isDirectory: true),
+                fileExtension: scalar("type").lowercased()
             )
 
         case "terminal":
-            guard let directoryPath = values["directory"]?.first, !directoryPath.isEmpty else {
-                throw ActionValidationError.invalidCommand
-            }
-            action = .terminal(directory: URL(fileURLWithPath: directoryPath, isDirectory: true))
+            action = try .terminal(directory: fileURL(scalar("directory"), isDirectory: true))
 
         case "open":
-            guard let applicationPath = values["application"]?.first, !applicationPath.isEmpty,
-                  !itemURLs.isEmpty else {
-                throw ActionValidationError.invalidCommand
-            }
-            action = .open(application: URL(fileURLWithPath: applicationPath), items: itemURLs)
+            action = try .open(application: fileURL(scalar("application")), items: items())
 
         case "choose":
-            guard !itemURLs.isEmpty else { throw ActionValidationError.invalidCommand }
-            action = .choose(items: itemURLs)
+            action = try .choose(items: items())
 
         default:
             throw ActionValidationError.invalidCommand
