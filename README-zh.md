@@ -98,7 +98,7 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 
 测试访达菜单时，请先退出其他 FinderTools 副本，再打开 Debug App，并在系统设置中启用它的访达扩展。随后用可丢弃的文件或文件夹验证菜单。构建通过或 `--verify` 成功，并不代表扩展已经启用或菜单已经验收。
 
-发布 DMG 由独立的打包工具 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成。先构建 Release 产物，再交给 `make-dmg`：
+发布 DMG 由独立的打包工具 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成。先构建 Release 产物并在本地验证 App 包，再交给 `make-dmg`：
 
 ```bash
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
@@ -106,9 +106,13 @@ xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -derivedDataPath .build/ReleaseDerivedData \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
 
+./script/verify_app_bundle.sh .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app
+
 make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
   -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
+
+验证脚本检查 App 包结构、代码签名完整性和三个内置 Office 模板压缩包。它不会安装或启动 App，也不验证公证、访达扩展是否已启用，或 Office 能否打开模板。
 
 输出 `dist/FinderTools-<版本>.dmg`，`make-dmg` 会打印大小与 SHA-256。窗口版式、背景和签名由 dmgkit 管理，[中英双语安装说明](doc/dmg/install-guide.txt)保留在本仓库。
 

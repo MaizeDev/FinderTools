@@ -98,7 +98,7 @@ Run `./script/build_and_run.sh` to build and open the Debug app under `.build/De
 
 For Finder menu testing, quit other FinderTools copies first, open the Debug app, and enable its Finder extension in System Settings. Then check the menu on a disposable file or folder. A successful build or `--verify` run confirms neither extension activation nor menu behavior.
 
-Release disk images are built with the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool. Build a Release product, then hand it to `make-dmg`:
+Release disk images are built with the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool. Build a Release product, verify the bundle locally, then hand it to `make-dmg`:
 
 ```bash
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
@@ -106,9 +106,13 @@ xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -derivedDataPath .build/ReleaseDerivedData \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
 
+./script/verify_app_bundle.sh .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app
+
 make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
   -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
+
+The verifier checks bundle structure, code signature integrity, and the three embedded Office template archives. It does not verify notarization, Finder extension activation, or whether Office can open the templates. It does not install or launch anything.
 
 The output is `dist/FinderTools-<version>.dmg`, and `make-dmg` prints its size and SHA-256. The window layout, background and signature live in dmgkit. The [bilingual install guide](doc/dmg/install-guide.txt) is in this repository.
 
