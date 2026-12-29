@@ -28,7 +28,7 @@ enum FileCreator {
             try Data(fileType.initialText.utf8).write(to: destinationURL, options: .withoutOverwriting)
         }
 
-        logger.notice("Created file: \(destinationURL.path, privacy: .public)")
+        logger.notice("Created a file")
         NSWorkspace.shared.activateFileViewerSelecting([destinationURL])
     }
 

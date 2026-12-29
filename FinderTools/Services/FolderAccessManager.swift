@@ -57,9 +57,7 @@ final class FolderAccessManager {
         // 第 19 步：根目录与根级系统位置不能选作授权文件夹。
         // 这里只提示一次并结束，不再重新弹面板，避免出现循环。
         guard AuthorizationLocationPolicy.canAuthorizeFolder(folderURL) else {
-            logger.notice(
-                "Rejected an authorization folder that cannot be authorized: \(folderURL.path, privacy: .public)"
-            )
+            logger.notice("Rejected an authorization folder that cannot be authorized")
             ActionAlerts.showUnsupportedAuthorizationFolder(folderURL)
             return nil
         }
@@ -96,10 +94,10 @@ final class FolderAccessManager {
                 FinderMenuPreferences.notifyExtension()
             }
 
-            logger.notice("Authorized folder: \(normalizedURL.path, privacy: .public)")
+            logger.notice("Authorized a folder")
             return normalizedURL
         } catch {
-            logger.error("Could not save folder authorization: \(error.localizedDescription, privacy: .public)")
+            logger.error("Could not save folder authorization: \(error.localizedDescription, privacy: .private)")
             return nil
         }
     }
@@ -111,7 +109,7 @@ final class FolderAccessManager {
         store.persist(records)
         // 第 19 步：扩展不再用授权路径限制菜单；广播设置段只为兼容旧扩展进程与回滚版本。
         FinderMenuPreferences.notifyExtension()
-        logger.notice("Removed folder authorization: \(folder.pathDescription, privacy: .public)")
+        logger.notice("Removed folder authorization")
     }
 
     func beginAccess(to targetURLs: [URL]) -> FolderAccessToken? {
@@ -181,7 +179,7 @@ final class FolderAccessManager {
         for index in records.indices {
             guard let resolution = store.resolve(records[index].bookmarkData) else {
                 // 暂时解析失败（外置硬盘未挂载、文件夹被改名等）：原样保留，不自作删除。
-                logger.notice("A saved folder authorization is currently unavailable: \(records[index].lastKnownPath, privacy: .public)")
+                logger.notice("A saved folder authorization is currently unavailable")
                 continue
             }
 
@@ -210,10 +208,10 @@ final class FolderAccessManager {
                 )
                 records[index].bookmarkData = refreshedData
                 changed = true
-                logger.notice("Rebuilt a stale folder authorization: \(normalizedURL.path, privacy: .public)")
+                logger.notice("Rebuilt a stale folder authorization")
             } catch {
                 // 重建失败：保留原来的书签数据，绝不删除。
-                logger.error("Could not rebuild a stale folder authorization, keeping stored data: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not rebuild a stale folder authorization, keeping stored data: \(error.localizedDescription, privacy: .private)")
             }
         }
 

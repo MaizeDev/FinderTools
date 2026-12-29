@@ -31,7 +31,7 @@ struct FolderAuthorizationStore {
                 return try JSONDecoder().decode([StoredFolderAuthorization].self, from: data)
             } catch {
                 // 新键已存在但无法解码：不能回退去读旧键，否则可能把已移除的文件夹迁回来。
-                logger.error("Could not decode stored folder authorizations: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not decode stored folder authorizations: \(error.localizedDescription, privacy: .private)")
                 return []
             }
         }
@@ -79,7 +79,7 @@ struct FolderAuthorizationStore {
             let data = try JSONEncoder().encode(records)
             UserDefaults.standard.set(data, forKey: entriesKey)
         } catch {
-            logger.error("Could not save folder authorizations: \(error.localizedDescription, privacy: .public)")
+            logger.error("Could not save folder authorizations: \(error.localizedDescription, privacy: .private)")
         }
     }
 

@@ -24,7 +24,7 @@ final class FinderActionHandler {
         do {
             command = try FinderCommand(url: commandURL)
         } catch {
-            logger.error("Ignored an invalid Finder action URL: \(commandURL.absoluteString, privacy: .public)")
+            logger.error("Ignored an invalid Finder action URL")
             if commandURL.scheme == "findertools" {
                 ActionAlerts.showError("操作失败", message: error.localizedDescription)
             }
@@ -38,9 +38,7 @@ final class FinderActionHandler {
 
             // 第 19 步：系统敏感位置不请求授权，只给一次简短提示并结束。
             guard AuthorizationLocationPolicy.areTargetsSupported(command.targetURLs) else {
-                logger.notice(
-                    "Ignored a Finder action in an unsupported location: \(commandURL.absoluteString, privacy: .public)"
-                )
+                logger.notice("Ignored a Finder action in an unsupported location")
                 ActionAlerts.showUnsupportedLocation(for: command.targetURLs)
                 return
             }
@@ -55,7 +53,7 @@ final class FinderActionHandler {
                 ) else { return }
                 try validator.validateAuthorizedTargets(command)
                 guard createRateLimiter.allowCreate(in: directoryURL) else {
-                    logger.notice("Ignored a create request due to rate limiting: \(directoryURL.path, privacy: .public)")
+                    logger.notice("Ignored a create request due to rate limiting")
                     _ = accessToken
                     return
                 }
@@ -93,7 +91,7 @@ final class FinderActionHandler {
                 WorkspaceOpener.chooseApplication(for: itemURLs, accessToken: accessToken)
             }
         } catch {
-            logger.error("Finder action failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Finder action failed: \(error.localizedDescription, privacy: .private)")
             ActionAlerts.showError("操作失败", message: error.localizedDescription)
         }
     }

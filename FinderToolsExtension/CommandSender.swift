@@ -54,7 +54,7 @@ nonisolated struct CommandSender {
 
         NSWorkspace.shared.open(commandURL, configuration: configuration) { [logger] _, error in
             if let error {
-                logger.error("Could not send Finder action to the main app: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not send Finder action to the main app: \(error.localizedDescription, privacy: .private)")
             }
         }
         logger.notice("Sent Finder action to the main app: \(action, privacy: .public)")

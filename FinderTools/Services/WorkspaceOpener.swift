@@ -22,7 +22,7 @@ enum WorkspaceOpener {
         ) { [logger, accessToken] _, error in
             _ = accessToken
             if let error {
-                logger.error("Could not open selection: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not open selection: \(error.localizedDescription, privacy: .private)")
                 Task { @MainActor in
                     ActionAlerts.showError("无法打开", message: error.localizedDescription)
                 }
@@ -51,7 +51,7 @@ enum WorkspaceOpener {
         ) { [logger, accessToken] _, error in
             _ = accessToken
             if let error {
-                logger.error("Could not open directory in Terminal: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not open directory in Terminal: \(error.localizedDescription, privacy: .private)")
                 Task { @MainActor in
                     ActionAlerts.showError("无法打开终端", message: error.localizedDescription)
                 }
