@@ -92,25 +92,28 @@ nonisolated struct ActionValidator {
 
 /// create 动作的简单频率限制：同一个目录在 1 秒内最多允许 5 次。
 ///
-/// 状态只保存在主 App 内存里，不写存储；`now` 可注入，方便单元测试。
+/// 用系统运行时间计量，避免手动修改系统时间影响窗口；只在内存里保留近期记录。
 nonisolated struct CreateRateLimiter {
     static let maximumCreates = 5
     static let window: TimeInterval = 1
 
-    private var recentCreateDates: [String: [Date]] = [:]
+    private var recentCreates: [String: [TimeInterval]] = [:]
+    private var nextPruneTime: TimeInterval?
 
-    mutating func allowCreate(in directory: URL, now: Date = Date()) -> Bool {
-        let key = directory.standardizedFileURL.path
-        let cutoff = now.addingTimeInterval(-Self.window)
-        var timestamps = (recentCreateDates[key] ?? []).filter { $0 > cutoff }
-
-        guard timestamps.count < Self.maximumCreates else {
-            recentCreateDates[key] = timestamps
-            return false
+    mutating func allowCreate(in directory: URL, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        let cutoff = now - Self.window
+        // 每个窗口最多扫描一次，避免访问过的目录在长时间运行的主 App 里无限累积。
+        if nextPruneTime.map({ now >= $0 }) ?? true {
+            recentCreates = recentCreates.filter { $0.value.last.map { $0 > cutoff } ?? false }
+            nextPruneTime = now + Self.window
         }
 
+        let key = directory.standardizedFileURL.path
+        var timestamps = (recentCreates[key] ?? []).filter { $0 > cutoff }
+        guard timestamps.count < Self.maximumCreates else { return false }
+
         timestamps.append(now)
-        recentCreateDates[key] = timestamps
+        recentCreates[key] = timestamps
         return true
     }
 }

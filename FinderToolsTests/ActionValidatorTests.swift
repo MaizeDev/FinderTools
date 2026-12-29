@@ -197,7 +197,7 @@ final class ActionValidatorTests: XCTestCase {
 
     func testCreateRateLimiterAllowsFiveCreatesPerSecondPerDirectory() {
         var rateLimiter = CreateRateLimiter()
-        let now = Date()
+        let now: TimeInterval = 10
 
         for _ in 0..<CreateRateLimiter.maximumCreates {
             XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: now))
@@ -208,7 +208,20 @@ final class ActionValidatorTests: XCTestCase {
         XCTAssertTrue(rateLimiter.allowCreate(in: downloads, now: now))
 
         // 时间窗口过去后恢复。
-        let later = now.addingTimeInterval(CreateRateLimiter.window + 0.1)
+        let later = now + CreateRateLimiter.window
         XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: later))
+    }
+
+    func testCreateRateLimiterExpiresEachAllowedCreateIndependently() {
+        var rateLimiter = CreateRateLimiter()
+        XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: 10))
+        for _ in 1..<CreateRateLimiter.maximumCreates {
+            XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: 10.5))
+        }
+
+        XCTAssertFalse(rateLimiter.allowCreate(in: desktop, now: 10.75))
+        XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: 11))
+        XCTAssertFalse(rateLimiter.allowCreate(in: desktop, now: 11.25))
+        XCTAssertTrue(rateLimiter.allowCreate(in: desktop, now: 11.5))
     }
 }
