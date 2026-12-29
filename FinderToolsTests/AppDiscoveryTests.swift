@@ -40,6 +40,30 @@ final class AppDiscoveryTests: XCTestCase {
         XCTAssertEqual(AppDiscovery.menuOptions(from: options.reversed()).map(\.preferenceID), expected)
     }
 
+    func testScanChecksEachPathOnceAndCollectsAllMatchedExtensions() {
+        let accepted = "/Applications/Editor.app"
+        let rejected = "/Applications/Background.app"
+        let alternateSpelling = "/Applications/Subfolder/../Editor.app"
+        let matches = [
+            "txt": [accepted, rejected, accepted],
+            "md": [alternateSpelling, rejected],
+            "png": [rejected]
+        ]
+        var checkedPaths: [String] = []
+
+        let result = AppDiscovery.matchedExtensions(
+            for: ["txt", "md", "png"],
+            applicationURLs: { (matches[$0] ?? []).map { URL(fileURLWithPath: $0) } },
+            isEligiblePath: { path in
+                checkedPaths.append(path)
+                return path == accepted
+            }
+        )
+
+        XCTAssertEqual(checkedPaths, [accepted, rejected])
+        XCTAssertEqual(result, [accepted: ["txt", "md"]])
+    }
+
     private func option(
         id: String,
         name: String = "Editor",

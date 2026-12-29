@@ -35,19 +35,15 @@ enum AppDiscovery {
             },
             uniquingKeysWith: { first, _ in first }
         )
-        var extensionsByApplicationPath: [String: Set<String>] = [:]
-
-        for fileExtension in commonExtensions {
-            guard let contentType = UTType(filenameExtension: fileExtension) else { continue }
-
-            for applicationURL in NSWorkspace.shared.urlsForApplications(toOpen: contentType)
-            where isEligibleApplication(applicationURL) {
-                extensionsByApplicationPath[
-                    standardizedPath(applicationURL.path),
-                    default: []
-                ].insert(fileExtension)
-            }
-        }
+        let allowedRoots = allowedApplicationRoots
+        let extensionsByApplicationPath = matchedExtensions(
+            for: commonExtensions,
+            applicationURLs: { fileExtension in
+                guard let contentType = UTType(filenameExtension: fileExtension) else { return [] }
+                return NSWorkspace.shared.urlsForApplications(toOpen: contentType)
+            },
+            isEligiblePath: { isEligibleApplication(at: $0, allowedRoots: allowedRoots) }
+        )
 
         var applicationsByPath: [String: ApplicationMenuOption] = [:]
         for (path, matchedExtensions) in extensionsByApplicationPath {
@@ -79,6 +75,29 @@ enum AppDiscovery {
         }
 
         return menuOptions(from: applicationsByPath.values)
+    }
+
+    /// Check bundle eligibility once per standardized installation path per scan.
+    /// Both accepted and rejected applications can recur across many Launch Services lookups.
+    nonisolated static func matchedExtensions(
+        for fileExtensions: [String],
+        applicationURLs: (String) -> [URL],
+        isEligiblePath: (String) -> Bool
+    ) -> [String: Set<String>] {
+        var eligibilityByPath: [String: Bool] = [:]
+        var extensionsByPath: [String: Set<String>] = [:]
+
+        for fileExtension in fileExtensions {
+            for applicationURL in applicationURLs(fileExtension) {
+                let path = standardizedPath(applicationURL.path)
+                let isEligible = eligibilityByPath[path] ?? isEligiblePath(path)
+                eligibilityByPath[path] = isEligible
+                if isEligible {
+                    extensionsByPath[path, default: []].insert(fileExtension)
+                }
+            }
+        }
+        return extensionsByPath
     }
 
     /// Keep the existing preference for enabled defaults and shorter paths.
@@ -148,10 +167,9 @@ enum AppDiscovery {
         )
     }
 
-    nonisolated private static func isEligibleApplication(_ url: URL) -> Bool {
-        let path = standardizedPath(url.path)
+    nonisolated private static func isEligibleApplication(at path: String, allowedRoots: [String]) -> Bool {
         guard path.hasSuffix(".app"),
-              allowedApplicationRoots.contains(where: { path.hasPrefix($0 + "/") }),
+              allowedRoots.contains(where: { path.hasPrefix($0 + "/") }),
               let bundle = Bundle(url: URL(fileURLWithPath: path)),
               let bundleIdentifier = bundle.bundleIdentifier,
               bundleIdentifier != "com.wheat.FinderTools",
