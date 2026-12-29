@@ -6,11 +6,10 @@ final class MenuBuilder {
     private let logger = Logger(subsystem: "com.wheat.FinderTools", category: "FinderSync")
     private let configuration: MenuConfiguration
     private let selectionMatcher: SelectionMatcher
-    private let applicationTagByID: [String: Int]
-    private let applicationPathByTag: [Int: String]
+    let applicationTags: ApplicationMenuTags
     private let cachedMenuIcons: [String: NSImage]
 
-    init(configuration: MenuConfiguration) {
+    init(configuration: MenuConfiguration, previousTags: ApplicationMenuTags = ApplicationMenuTags()) {
         self.configuration = configuration
 
         let enabledApplications = (configuration.applicationOptions ?? ApplicationMenuOption.defaults)
@@ -19,14 +18,11 @@ final class MenuBuilder {
             }
 
         var applicationsByExtension: [String: [ApplicationMenuOption]] = [:]
-        var tagByID: [String: Int] = [:]
-        var pathByTag: [Int: String] = [:]
+        var tags = previousTags
+        tags.update(paths: enabledApplications.map(\.path))
         var icons: [String: NSImage] = [:]
 
-        for (tag, application) in enabledApplications.enumerated() {
-            tagByID[application.preferenceID] = tag
-            pathByTag[tag] = application.path
-
+        for application in enabledApplications {
             for fileExtension in application.supportedExtensions {
                 applicationsByExtension[fileExtension.lowercased(), default: []].append(application)
             }
@@ -42,8 +38,7 @@ final class MenuBuilder {
             applicationsByExtension: applicationsByExtension,
             directoryApplications: enabledApplications.filter(\.opensDirectories)
         )
-        applicationTagByID = tagByID
-        applicationPathByTag = pathByTag
+        applicationTags = tags
         cachedMenuIcons = icons
 
         logger.notice(
@@ -52,7 +47,7 @@ final class MenuBuilder {
     }
 
     func applicationPath(forTag tag: Int) -> String? {
-        applicationPathByTag[tag]
+        applicationTags.path(forTag: tag)
     }
 
     // MARK: - 新建文件菜单
@@ -189,7 +184,7 @@ final class MenuBuilder {
             keyEquivalent: ""
         )
         item.target = target
-        item.tag = applicationTagByID[option.preferenceID] ?? -1
+        item.tag = applicationTags.tag(forPath: option.path) ?? -1
         item.image = cachedMenuIcons[option.preferenceID] ?? option.fallbackMenuIcon
         item.image?.size = NSSize(width: 18, height: 18)
         return item

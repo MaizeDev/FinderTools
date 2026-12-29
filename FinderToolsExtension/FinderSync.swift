@@ -122,7 +122,10 @@ final class FinderSync: FIFinderSync {
     }
 
     private func rebuildMenu() {
-        menuBuilder = MenuBuilder(configuration: configurationStore.mergedConfiguration)
+        menuBuilder = MenuBuilder(
+            configuration: configurationStore.mergedConfiguration,
+            previousTags: menuBuilder.applicationTags
+        )
     }
 
     // MARK: - 目录监听（第 19 步）

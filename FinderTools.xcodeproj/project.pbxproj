@@ -16,6 +16,8 @@
 		D73DEB9F308CFC1700DFE804 /* MenuConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73DEB97308CFC1700DFE804 /* MenuConfiguration.swift */; };
 		D7A1C00230A0000000000001 /* SelectionMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1C00130A0000000000001 /* SelectionMatcher.swift */; };
 		D7A1C00330A0000000000001 /* SelectionMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1C00130A0000000000001 /* SelectionMatcher.swift */; };
+		636AC340637542F088E85720 /* ApplicationMenuTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A7D01C44B2409D84E6CC71 /* ApplicationMenuTags.swift */; };
+		D26CC30F03694951B00B2E44 /* ApplicationMenuTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A7D01C44B2409D84E6CC71 /* ApplicationMenuTags.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +59,7 @@
 		D73DEBCA308D7EF800DFE804 /* FinderToolsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FinderToolsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7A1C00130A0000000000001 /* SelectionMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionMatcher.swift; sourceTree = "<group>"; };
 		D7C55C4B301E2C8C00114D5B /* FinderTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinderTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0A7D01C44B2409D84E6CC71 /* ApplicationMenuTags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationMenuTags.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -132,6 +135,7 @@
 				D73DEB97308CFC1700DFE804 /* MenuConfiguration.swift */,
 				D73DEB98308CFC1700DFE804 /* NewFileType.swift */,
 				D7A1C00130A0000000000001 /* SelectionMatcher.swift */,
+				E0A7D01C44B2409D84E6CC71 /* ApplicationMenuTags.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -305,6 +309,7 @@
 				D73DEB9B308CFC1700DFE804 /* NewFileType.swift in Sources */,
 				D73DEB9C308CFC1700DFE804 /* MenuConfiguration.swift in Sources */,
 				D7A1C00330A0000000000001 /* SelectionMatcher.swift in Sources */,
+				D26CC30F03694951B00B2E44 /* ApplicationMenuTags.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -323,6 +328,7 @@
 				D73DEB9E308CFC1700DFE804 /* NewFileType.swift in Sources */,
 				D73DEB9F308CFC1700DFE804 /* MenuConfiguration.swift in Sources */,
 				D7A1C00230A0000000000001 /* SelectionMatcher.swift in Sources */,
+				636AC340637542F088E85720 /* ApplicationMenuTags.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
