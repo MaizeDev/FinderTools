@@ -97,17 +97,16 @@ final class FinderSync: FIFinderSync {
     }
 
     @objc private func receiveApplicationCatalog(_ notification: Notification) {
-        guard let data = payloadData(from: notification),
-              let applications = try? JSONDecoder().decode([ApplicationMenuOption].self, from: data) else {
+        guard let data = payloadData(from: notification) else { return }
+        do {
+            guard try configurationStore.updateApplicationOptions(encodedData: data) else { return }
+            rebuildMenu()
+            logger.notice(
+                "Updated the application catalog: \(self.configurationStore.applicationOptions?.count ?? 0, privacy: .public) entries"
+            )
+        } catch {
             logger.error("Ignored an invalid application catalog update")
-            return
         }
-
-        configurationStore.updateApplicationOptions(applications, encodedData: data)
-        rebuildMenu()
-        logger.notice(
-            "Updated the application catalog: \(applications.count, privacy: .public) entries"
-        )
     }
 
     @objc private func receiveLegacyConfiguration(_ notification: Notification) {

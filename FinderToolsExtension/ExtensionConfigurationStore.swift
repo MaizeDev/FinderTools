@@ -20,6 +20,7 @@ final class ExtensionConfigurationStore {
     )
 
     private let preferences: UserDefaults
+    private var applicationOptionsData: Data?
 
     private(set) var settings: MenuConfiguration
     private(set) var applicationOptions: [ApplicationMenuOption]?
@@ -28,7 +29,10 @@ final class ExtensionConfigurationStore {
         self.preferences = preferences
 
         let storedSettings = Self.decodeSettings(from: preferences)
-        let storedOptions = Self.decodeApplicationOptions(from: preferences)
+        let storedOptionsData = preferences.data(forKey: Key.applicationOptions)
+        let storedOptions = Self.decodeApplicationOptions(from: storedOptionsData)
+        // 只记录已经成功解码的目录，损坏的数据不能被当成一次有效同步。
+        applicationOptionsData = storedOptions == nil ? nil : storedOptionsData
 
         if storedSettings == nil || storedOptions == nil,
            let legacyData = preferences.data(forKey: Key.legacyConfiguration),
@@ -38,8 +42,10 @@ final class ExtensionConfigurationStore {
             Self.logger.notice("Migrated the pre-split menu configuration")
             settings = storedSettings ?? legacy.removingApplicationOptions()
             applicationOptions = storedOptions ?? legacy.applicationOptions
-            persistSettings(settings)
-            if let applicationOptions {
+            if storedSettings == nil {
+                persistSettings(settings)
+            }
+            if storedOptions == nil, let applicationOptions {
                 persistApplicationOptions(applicationOptions)
             }
         } else {
@@ -63,10 +69,14 @@ final class ExtensionConfigurationStore {
         persistSettings(settings)
     }
 
-    /// 应用目录段更新：直接落盘主 App 发来的原始 JSON，不再重复编码。
-    func updateApplicationOptions(_ options: [ApplicationMenuOption], encodedData: Data) {
+    /// 应用目录段更新：相同的有效快照无需解码、写入或重建菜单。
+    /// 更新成功时落盘主 App 发来的原始 JSON，无需重新编码。
+    func updateApplicationOptions(encodedData: Data) throws -> Bool {
+        guard encodedData != applicationOptionsData else { return false }
+        let options = try JSONDecoder().decode([ApplicationMenuOption].self, from: encodedData)
         applicationOptions = options
-        preferences.set(encodedData, forKey: Key.applicationOptions)
+        persistApplicationOptionsData(encodedData)
+        return true
     }
 
     /// 旧协议（整份配置）：拆开保存；旧键也更新，回滚到旧版本后旧扩展还能读到最新配置。
@@ -88,10 +98,15 @@ final class ExtensionConfigurationStore {
     }
 
     private func persistApplicationOptions(_ options: [ApplicationMenuOption]) {
-        guard let data = try? JSONEncoder().encode(options) else {
+        guard let data = try? ApplicationMenuOption.encodeCatalog(options) else {
             Self.logger.error("Failed to encode the application catalog for storage")
             return
         }
+        persistApplicationOptionsData(data)
+    }
+
+    private func persistApplicationOptionsData(_ data: Data) {
+        applicationOptionsData = data
         preferences.set(data, forKey: Key.applicationOptions)
     }
 
@@ -105,9 +120,9 @@ final class ExtensionConfigurationStore {
     }
 
     private static func decodeApplicationOptions(
-        from preferences: UserDefaults
+        from data: Data?
     ) -> [ApplicationMenuOption]? {
-        guard let data = preferences.data(forKey: Key.applicationOptions) else { return nil }
+        guard let data else { return nil }
         guard let decoded = try? JSONDecoder().decode([ApplicationMenuOption].self, from: data) else {
             logger.error("Ignored an invalid stored application catalog value")
             return nil
