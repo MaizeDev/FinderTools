@@ -7,10 +7,15 @@ import os
 /// - 只有 `persist(_:)` 会写；旧键 `authorizedFolderBookmarks` /
 ///   `authorizedFolderBookmark` 只读、不删除，留作回退。
 struct FolderAuthorizationStore {
+    private let defaults: UserDefaults
     private let entriesKey = "authorizedFolderEntries"
     private let legacyBookmarksKey = "authorizedFolderBookmarks"
     private let legacyBookmarkKey = "authorizedFolderBookmark"
     private let logger = Logger(subsystem: "com.wheat.FinderTools", category: "FolderAccess")
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     /// 书签解析结果。`isStale` 表示可以（也需要）用当前 URL 重新生成书签数据。
     struct BookmarkResolution {
@@ -20,23 +25,27 @@ struct FolderAuthorizationStore {
 
     /// 新键缺失，说明还没做过一次性迁移。
     var needsMigration: Bool {
-        UserDefaults.standard.object(forKey: entriesKey) == nil
+        defaults.object(forKey: entriesKey) == nil
     }
 
     /// 读取完整记录（只读）。
     /// 新键存在时只认新键；不存在时在内存里把旧格式转换成记录，写入由调用方决定。
     func storedRecords() -> [StoredFolderAuthorization] {
-        if let data = UserDefaults.standard.data(forKey: entriesKey) {
-            do {
-                return try JSONDecoder().decode([StoredFolderAuthorization].self, from: data)
-            } catch {
-                // 新键已存在但无法解码：不能回退去读旧键，否则可能把已移除的文件夹迁回来。
-                logger.error("Could not decode stored folder authorizations: \(error.localizedDescription, privacy: .private)")
-                return []
-            }
+        guard let value = defaults.object(forKey: entriesKey) else {
+            return legacyRecords()
         }
 
-        return legacyRecords()
+        // 新键已存在，即使类型错误或无法解码，也不能恢复用户可能已移除的旧授权。
+        guard let data = value as? Data else {
+            logger.error("Unexpected preference type for stored folder authorizations")
+            return []
+        }
+        do {
+            return try JSONDecoder().decode([StoredFolderAuthorization].self, from: data)
+        } catch {
+            logger.error("Could not decode stored folder authorizations: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
     }
 
     /// 解析全部记录并构造展示模型（只读）。
@@ -77,7 +86,7 @@ struct FolderAuthorizationStore {
     func persist(_ records: [StoredFolderAuthorization]) {
         do {
             let data = try JSONEncoder().encode(records)
-            UserDefaults.standard.set(data, forKey: entriesKey)
+            defaults.set(data, forKey: entriesKey)
         } catch {
             logger.error("Could not save folder authorizations: \(error.localizedDescription, privacy: .private)")
         }
@@ -86,9 +95,9 @@ struct FolderAuthorizationStore {
     /// 旧格式（`[Data]` 数组或更旧的单条 `Data`）只在内存中转换成新记录。
     private func legacyRecords() -> [StoredFolderAuthorization] {
         let legacyData: [Data]
-        if let bookmarks = UserDefaults.standard.array(forKey: legacyBookmarksKey) as? [Data] {
+        if let bookmarks = defaults.array(forKey: legacyBookmarksKey) as? [Data] {
             legacyData = bookmarks
-        } else if let bookmark = UserDefaults.standard.data(forKey: legacyBookmarkKey) {
+        } else if let bookmark = defaults.data(forKey: legacyBookmarkKey) {
             legacyData = [bookmark]
         } else {
             legacyData = []

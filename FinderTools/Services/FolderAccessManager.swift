@@ -163,7 +163,7 @@ final class FolderAccessManager {
         return folders
     }
 
-    /// 迁移旧格式并重建过期书签。**这是唯一会写 `UserDefaults` 的公开方法。**
+    /// 迁移旧格式并重建过期书签；只有确实需要迁移或更新时才写回。
     ///
     /// 调用时机：`PermissionView` 出现（`.task`）、点“刷新状态”、添加或移除授权之后。
     /// 读取方法（`authorizedFolders`、`beginAccess`）都不会调用它。
