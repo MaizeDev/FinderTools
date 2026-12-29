@@ -33,8 +33,9 @@ final class FinderActionHandler {
 
         do {
             // 与授权无关的参数校验先做，恶意 URL 不会触发授权提示（B-03）。
-            let validator = currentValidator()
-            try validator.validateParameters(command)
+            try ActionValidator.validateParameters(command) {
+                Set(FinderMenuPreferences.enabledApplications.map(\.path))
+            }
 
             // 第 19 步：系统敏感位置不请求授权，只给一次简短提示并结束。
             guard AuthorizationLocationPolicy.areTargetsSupported(command.targetURLs) else {
@@ -51,7 +52,7 @@ final class FinderActionHandler {
                     commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
-                try validator.validateAuthorizedTargets(command)
+                try validateAuthorizedTargets(command)
                 guard createRateLimiter.allowCreate(in: directoryURL) else {
                     logger.notice("Ignored a create request due to rate limiting")
                     _ = accessToken
@@ -67,7 +68,7 @@ final class FinderActionHandler {
                     commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
-                try validator.validateAuthorizedTargets(command)
+                try validateAuthorizedTargets(command)
                 WorkspaceOpener.openInTerminal(directoryURL, accessToken: accessToken)
 
             case .open(let applicationURL, let itemURLs):
@@ -77,7 +78,7 @@ final class FinderActionHandler {
                     commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
-                try validator.validateAuthorizedTargets(command)
+                try validateAuthorizedTargets(command)
                 WorkspaceOpener.open(itemURLs, with: applicationURL, accessToken: accessToken)
 
             case .choose(let itemURLs):
@@ -87,7 +88,7 @@ final class FinderActionHandler {
                     commandURL: commandURL,
                     isRetry: isRetry
                 ) else { return }
-                try validator.validateAuthorizedTargets(command)
+                try validateAuthorizedTargets(command)
                 WorkspaceOpener.chooseApplication(for: itemURLs, accessToken: accessToken)
             }
         } catch {
@@ -96,21 +97,16 @@ final class FinderActionHandler {
         }
     }
 
-    /// 用当前“已启用应用”和“可用授权文件夹”构造纯校验器。
-    private func currentValidator() -> ActionValidator {
-        ActionValidator(
-            enabledApplicationPaths: Set(FinderMenuPreferences.enabledApplications.map(\.path)),
-            authorizedFolderPaths: FolderAccessManager.shared.authorizedFolders
-                .filter(\.isAvailable)
-                .compactMap(\.url)
-                .map(\.path)
-        )
+    /// 取得安全作用域访问后，用最新的可用授权再次核对目标。
+    private func validateAuthorizedTargets(_ command: FinderCommand) throws {
+        let authorizedFolders = FolderAccessManager.shared.authorizedFolders.filter(\.isAvailable).compactMap(\.url)
+        try ActionValidator.validateAuthorizedTargets(command, authorizedFolders: authorizedFolders)
     }
 
     /// 取访问令牌；取不到时最多请求一次文件夹授权（B-04）。
     private func requestAccessIfNeeded(
         to targetURLs: [URL],
-        suggestedDirectory: URL,
+        suggestedDirectory: @autoclosure () -> URL,
         commandURL: URL,
         isRetry: Bool
     ) -> FolderAccessToken? {
@@ -127,7 +123,7 @@ final class FinderActionHandler {
             return nil
         }
 
-        if ActionAlerts.requestFolderAuthorization(for: targetURLs, suggestedDirectory: suggestedDirectory) {
+        if ActionAlerts.requestFolderAuthorization(for: targetURLs, suggestedDirectory: suggestedDirectory()) {
             // 新授权已覆盖全部目标：只自动重试一次。
             handle(commandURL, isRetry: true)
         }

@@ -30,26 +30,15 @@ nonisolated enum ActionValidationError: Error, Equatable, LocalizedError {
 /// - `validateParameters(_:)`：与授权无关的规则（类型白名单、数量上限、App 白名单），
 ///   在弹授权提示之前调用，恶意 URL 不会触发授权流程。
 /// - `validateAuthorizedTargets(_:)`：所有目标必须落在可用授权文件夹内，取得访问权限后再校验。
-nonisolated struct ActionValidator {
+nonisolated enum ActionValidator {
     static let maximumItemCount = 500
     static let supportedCreateExtensions: Set<String> =
         Set(NewFileType.allCases.map(\.fileExtension))
 
-    private let enabledApplicationPaths: Set<String>
-    private let authorizedFolderURLs: [URL]
-
-    init(enabledApplicationPaths: Set<String>, authorizedFolderPaths: [String]) {
-        // D-09：统一走 PathContainment（展开符号链接 + 按卷的大小写规则比较），
-        // 不再在两处各写一遍大小写敏感的前缀判断。
-        self.enabledApplicationPaths = Set(enabledApplicationPaths.map {
-            PathContainment.canonicalPath(URL(fileURLWithPath: $0))
-        })
-        self.authorizedFolderURLs = authorizedFolderPaths.map {
-            PathContainment.canonicalURL(URL(fileURLWithPath: $0))
-        }
-    }
-
-    func validateParameters(_ command: FinderCommand) throws {
+    static func validateParameters(
+        _ command: FinderCommand,
+        enabledApplicationPaths: () -> Set<String>
+    ) throws {
         switch command.action {
         case .create(_, let fileExtension):
             guard Self.supportedCreateExtensions.contains(fileExtension) else {
@@ -63,7 +52,7 @@ nonisolated struct ActionValidator {
             try Self.validateItemCount(items)
             guard application.pathExtension.lowercased() == "app",
                   FileManager.default.fileExists(atPath: application.path),
-                  enabledApplicationPaths.contains(PathContainment.canonicalPath(application)) else {
+                  matchesEnabledApplication(application, paths: enabledApplicationPaths()) else {
                 throw ActionValidationError.applicationNotAllowed
             }
 
@@ -72,14 +61,16 @@ nonisolated struct ActionValidator {
         }
     }
 
-    func validateAuthorizedTargets(_ command: FinderCommand) throws {
-        for targetURL in command.targetURLs {
-            let isInsideAuthorizedFolder = authorizedFolderURLs.contains { folderURL in
-                PathContainment.isInside(targetURL, folder: folderURL)
-            }
-            guard isInsideAuthorizedFolder else {
-                throw ActionValidationError.targetOutsideAuthorizedFolders
-            }
+    static func validateAuthorizedTargets(_ command: FinderCommand, authorizedFolders: [URL]) throws {
+        guard PathContainment.uncoveredTargets(command.targetURLs, folders: authorizedFolders).isEmpty else {
+            throw ActionValidationError.targetOutsideAuthorizedFolders
+        }
+    }
+
+    private static func matchesEnabledApplication(_ application: URL, paths: Set<String>) -> Bool {
+        let canonicalApplicationPath = PathContainment.canonicalPath(application)
+        return paths.contains {
+            PathContainment.canonicalPath(URL(fileURLWithPath: $0)) == canonicalApplicationPath
         }
     }
 

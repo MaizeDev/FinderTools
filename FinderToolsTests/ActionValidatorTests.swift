@@ -6,11 +6,8 @@ final class ActionValidatorTests: XCTestCase {
     private let downloads = URL(fileURLWithPath: "/Users/test/Downloads", isDirectory: true)
     private let textEditPath = "/System/Applications/TextEdit.app"
 
-    private var validator: ActionValidator {
-        ActionValidator(
-            enabledApplicationPaths: [textEditPath],
-            authorizedFolderPaths: [desktop.path]
-        )
+    private func validateParameters(_ command: FinderCommand) throws {
+        try ActionValidator.validateParameters(command) { [textEditPath] }
     }
 
     // MARK: - URL 解析
@@ -110,7 +107,7 @@ final class ActionValidatorTests: XCTestCase {
 
     func testCreateRejectsUnsupportedFileType() {
         let command = FinderCommand(action: .create(directory: desktop, fileExtension: "exe"))
-        XCTAssertThrowsError(try validator.validateParameters(command)) { error in
+        XCTAssertThrowsError(try validateParameters(command)) { error in
             XCTAssertEqual(error as? ActionValidationError, .unsupportedFileType)
         }
     }
@@ -121,7 +118,7 @@ final class ActionValidatorTests: XCTestCase {
             application: URL(fileURLWithPath: "/System/Applications/Calculator.app"),
             items: [desktop.appendingPathComponent("a.txt")]
         ))
-        XCTAssertThrowsError(try validator.validateParameters(command)) { error in
+        XCTAssertThrowsError(try validateParameters(command)) { error in
             XCTAssertEqual(error as? ActionValidationError, .applicationNotAllowed)
         }
     }
@@ -131,7 +128,7 @@ final class ActionValidatorTests: XCTestCase {
             application: desktop.appendingPathComponent("a.txt"),
             items: [desktop.appendingPathComponent("b.txt")]
         ))
-        XCTAssertThrowsError(try validator.validateParameters(command)) { error in
+        XCTAssertThrowsError(try validateParameters(command)) { error in
             XCTAssertEqual(error as? ActionValidationError, .applicationNotAllowed)
         }
     }
@@ -141,7 +138,7 @@ final class ActionValidatorTests: XCTestCase {
             application: URL(fileURLWithPath: "/Applications/DoesNotExist.app"),
             items: [desktop.appendingPathComponent("a.txt")]
         ))
-        XCTAssertThrowsError(try validator.validateParameters(command)) { error in
+        XCTAssertThrowsError(try validateParameters(command)) { error in
             XCTAssertEqual(error as? ActionValidationError, .applicationNotAllowed)
         }
     }
@@ -151,7 +148,7 @@ final class ActionValidatorTests: XCTestCase {
             application: URL(fileURLWithPath: textEditPath),
             items: [desktop.appendingPathComponent("a.txt")]
         ))
-        XCTAssertNoThrow(try validator.validateParameters(command))
+        XCTAssertNoThrow(try validateParameters(command))
     }
 
     func testRejectsTooManyItems() {
@@ -162,7 +159,7 @@ final class ActionValidatorTests: XCTestCase {
             application: URL(fileURLWithPath: textEditPath),
             items: items
         ))
-        XCTAssertThrowsError(try validator.validateParameters(command)) { error in
+        XCTAssertThrowsError(try validateParameters(command)) { error in
             XCTAssertEqual(
                 error as? ActionValidationError,
                 .tooManyItems(limit: ActionValidator.maximumItemCount)
@@ -170,16 +167,48 @@ final class ActionValidatorTests: XCTestCase {
         }
     }
 
+    func testOnlyValidOpenCommandsReadTheApplicationCatalog() {
+        let item = desktop.appendingPathComponent("a.txt")
+        let application = URL(fileURLWithPath: textEditPath)
+        let otherActions: [FinderCommand.Action] = [
+            .create(directory: desktop, fileExtension: "txt"),
+            .terminal(directory: desktop),
+            .choose(items: [item])
+        ]
+        var catalogReads = 0
+        func enabledPaths() -> Set<String> {
+            catalogReads += 1
+            return [textEditPath]
+        }
+
+        for action in otherActions {
+            XCTAssertNoThrow(try ActionValidator.validateParameters(
+                FinderCommand(action: action), enabledApplicationPaths: enabledPaths
+            ))
+        }
+        let oversized = Array(repeating: item, count: ActionValidator.maximumItemCount + 1)
+        XCTAssertThrowsError(try ActionValidator.validateParameters(
+            FinderCommand(action: .open(application: application, items: oversized)),
+            enabledApplicationPaths: enabledPaths
+        ))
+        XCTAssertEqual(catalogReads, 0)
+        XCTAssertNoThrow(try ActionValidator.validateParameters(
+            FinderCommand(action: .open(application: application, items: [item])),
+            enabledApplicationPaths: enabledPaths
+        ))
+        XCTAssertEqual(catalogReads, 1)
+    }
+
     // MARK: - 目标必须在授权文件夹内
 
     func testAcceptsTargetsInsideAuthorizedFolder() {
         let command = FinderCommand(action: .terminal(directory: desktop))
-        XCTAssertNoThrow(try validator.validateAuthorizedTargets(command))
+        XCTAssertNoThrow(try ActionValidator.validateAuthorizedTargets(command, authorizedFolders: [desktop]))
     }
 
     func testRejectsTargetsOutsideAuthorizedFolder() {
         let command = FinderCommand(action: .choose(items: [downloads.appendingPathComponent("a.txt")]))
-        XCTAssertThrowsError(try validator.validateAuthorizedTargets(command)) { error in
+        XCTAssertThrowsError(try ActionValidator.validateAuthorizedTargets(command, authorizedFolders: [desktop])) { error in
             XCTAssertEqual(error as? ActionValidationError, .targetOutsideAuthorizedFolders)
         }
     }
@@ -188,7 +217,7 @@ final class ActionValidatorTests: XCTestCase {
         // /Users/test/Desktop-old 只是名字前缀相同，不是 /Users/test/Desktop 的子路径。
         let sibling = URL(fileURLWithPath: "/Users/test/Desktop-old", isDirectory: true)
         let command = FinderCommand(action: .terminal(directory: sibling))
-        XCTAssertThrowsError(try validator.validateAuthorizedTargets(command)) { error in
+        XCTAssertThrowsError(try ActionValidator.validateAuthorizedTargets(command, authorizedFolders: [desktop])) { error in
             XCTAssertEqual(error as? ActionValidationError, .targetOutsideAuthorizedFolders)
         }
     }
