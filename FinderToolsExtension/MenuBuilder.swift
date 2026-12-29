@@ -62,14 +62,17 @@ final class MenuBuilder {
             return nil
         }
 
-        let enabledTypes = NewFileType.allCases.filter {
-            configuration.newFileSetting(for: $0.preferenceID).isEnabled
-        }
-        let primaryTypes = enabledTypes.filter {
-            configuration.newFileSetting(for: $0.preferenceID).placement == .primary
-        }
-        let submenuTypes = enabledTypes.filter {
-            configuration.newFileSetting(for: $0.preferenceID).placement == .submenu
+        var primaryTypes: [NewFileType] = []
+        var submenuTypes: [NewFileType] = []
+        for fileType in NewFileType.allCases {
+            let setting = configuration.newFileSetting(for: fileType)
+            guard setting.isEnabled else { continue }
+            switch setting.placement {
+            case .primary:
+                primaryTypes.append(fileType)
+            case .submenu:
+                submenuTypes.append(fileType)
+            }
         }
         let menu = NSMenu(title: "")
 

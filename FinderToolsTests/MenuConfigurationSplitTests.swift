@@ -95,6 +95,42 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertNil(decoded.applicationOptions)
     }
 
+    func testEmptyConfigurationDefaultsToOfficeTemplatesAndPlainText() {
+        let types = NewFileType.allCases.filter {
+            MenuConfiguration.defaults.newFileSetting(for: $0).isEnabled
+        }
+
+        XCTAssertEqual(types, [.text, .word, .excel, .powerPoint])
+        XCTAssertTrue(types.allSatisfy {
+            MenuConfiguration.defaults.newFileSetting(for: $0).placement == .submenu
+        })
+    }
+
+    func testExplicitNewFileSettingsOverrideDefaultsAndKeepTheirPlacement() {
+        let configuration = MenuConfiguration(
+            newFiles: [
+                "text": MenuItemSetting(isEnabled: false, placement: .submenu),
+                "markdown": MenuItemSetting(isEnabled: true, placement: .primary)
+            ],
+            applications: [:],
+            applicationOptions: nil
+        )
+
+        XCTAssertFalse(configuration.newFileSetting(for: .text).isEnabled)
+        XCTAssertTrue(configuration.newFileSetting(for: .markdown).isEnabled)
+        XCTAssertEqual(configuration.newFileSetting(for: .markdown).placement, .primary)
+    }
+
+    func testMissingApplicationSettingsKeepLegacyFallback() {
+        let configuration = MenuConfiguration.defaults
+        XCTAssertTrue(ApplicationMenuOption.defaults.allSatisfy {
+            configuration.applicationSetting(for: $0.preferenceID).isEnabled
+        })
+        XCTAssertTrue(configuration.applicationSetting(for: "other").isEnabled)
+        XCTAssertFalse(configuration.applicationSetting(for: "bundle.example").isEnabled)
+        XCTAssertEqual(configuration.applicationSetting(for: "other").placement, .submenu)
+    }
+
     func testCatalogEncodingUsesStableKeysWithoutReorderingApplications() throws {
         let catalog = [application, try XCTUnwrap(ApplicationMenuOption.defaults.first)]
 

@@ -55,26 +55,20 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
         self.authorizedFolderPaths = authorizedFolderPaths
     }
 
-    func newFileSetting(for id: String) -> MenuItemSetting {
-        if let setting = newFiles[id] {
-            return setting
-        }
-        let originalFileTypes = ["text", "word", "excel", "powerpoint"]
-        return MenuItemSetting(
-            isEnabled: originalFileTypes.contains(id),
+    func newFileSetting(for fileType: NewFileType) -> MenuItemSetting {
+        newFiles[fileType.preferenceID] ?? MenuItemSetting(
+            isEnabled: fileType.isEnabledByDefault,
             placement: .submenu
         )
     }
 
+    private static let originalApplicationIDs = Set(
+        ApplicationMenuOption.defaults.map(\.preferenceID) + ["other"]
+    )
+
     func applicationSetting(for id: String) -> MenuItemSetting {
-        if let setting = applications[id] {
-            return setting
-        }
-        let originalApplicationIDs = Set(
-            ApplicationMenuOption.defaults.map(\.preferenceID) + ["other"]
-        )
-        return MenuItemSetting(
-            isEnabled: originalApplicationIDs.contains(id),
+        applications[id] ?? MenuItemSetting(
+            isEnabled: Self.originalApplicationIDs.contains(id),
             placement: .submenu
         )
     }
