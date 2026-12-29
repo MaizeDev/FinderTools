@@ -193,6 +193,34 @@ final class SelectionMatcherTests: XCTestCase {
         XCTAssertTrue(result.isEmpty)
     }
 
+    func testDisjointSelectionStopsReadingRemainingMetadata() {
+        let selection = [
+            file("/tmp/readme.docx"),
+            directory("/tmp/my.project"),
+            file("/tmp/video.mp4")
+        ]
+        var visited: [URL] = []
+        let result = matcher.applications(for: selection.map(\.url)) { url in
+            visited.append(url)
+            return selection[visited.count - 1]
+        }
+
+        XCTAssertTrue(result.isEmpty)
+        XCTAssertEqual(visited, selection.prefix(2).map(\.url))
+    }
+
+    func testMatchingSelectionReadsEveryItemAndPreservesCatalogOrder() {
+        let selection = [file("/tmp/Makefile"), directory("/tmp/my.project")]
+        var visited: [URL] = []
+        let result = matcher.applications(for: selection.map(\.url)) { url in
+            visited.append(url)
+            return selection[visited.count - 1]
+        }
+
+        XCTAssertEqual(visited, selection.map(\.url))
+        XCTAssertEqual(result.map(\.preferenceID), ["vscode", "cursor", "sublime", "xcode"])
+    }
+
     // MARK: - 元数据来自文件系统（C-03）
 
     func testSelectionItemReadsFileSystemMetadata() {

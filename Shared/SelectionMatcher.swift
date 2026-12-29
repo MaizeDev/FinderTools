@@ -51,18 +51,26 @@ nonisolated struct SelectionMatcher: Sendable {
     let applicationsByExtension: [String: [ApplicationMenuOption]]
     let directoryApplications: [ApplicationMenuOption]
 
-    /// 扩展的运行入口：先读文件系统元数据，再交给纯逻辑匹配。
-    func applications(for selectedURLs: [URL]) -> [ApplicationMenuOption] {
-        applications(for: selectedURLs.map(SelectionItem.make(for:)))
+    /// 扩展的运行入口：仅在匹配到该项时读取元数据，交集为空后不再访问文件系统。
+    func applications(
+        for selectedURLs: [URL],
+        readItem: (URL) -> SelectionItem = SelectionItem.make(for:)
+    ) -> [ApplicationMenuOption] {
+        matchingApplications(for: selectedURLs, resolveItem: readItem)
+    }
+
+    func applications(for items: [SelectionItem]) -> [ApplicationMenuOption] {
+        matchingApplications(for: items) { $0 }
     }
 
     /// 多选取交集：只有支持所有选中项的 App 才显示。
-    func applications(for items: [SelectionItem]) -> [ApplicationMenuOption] {
-        guard !items.isEmpty else { return [] }
-
+    private func matchingApplications<Item>(
+        for items: [Item],
+        resolveItem: (Item) -> SelectionItem
+    ) -> [ApplicationMenuOption] {
         var matchingIDs: Set<String>?
         for item in items {
-            let itemIDs = Set(applications(for: item).map(\.preferenceID))
+            let itemIDs = Set(applications(for: resolveItem(item)).map(\.preferenceID))
             matchingIDs = matchingIDs.map { $0.intersection(itemIDs) } ?? itemIDs
             if matchingIDs?.isEmpty == true { return [] }
         }
