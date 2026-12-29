@@ -144,6 +144,38 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertEqual(data, try ApplicationMenuOption.encodeCatalog(decoded))
     }
 
+    func testUnchangedCatalogIsDecodedOnlyOnce() throws {
+        var cache = FinderMenuPreferences.CatalogCache()
+        let data = try ApplicationMenuOption.encodeCatalog([application])
+        var decodeCount = 0
+        func decode(_ data: Data) throws -> [ApplicationMenuOption] {
+            decodeCount += 1
+            return try JSONDecoder().decode([ApplicationMenuOption].self, from: data)
+        }
+
+        XCTAssertEqual(cache.read(data, decode: decode).map(\.preferenceID), [application.preferenceID])
+        XCTAssertEqual(cache.read(data, decode: decode).map(\.preferenceID), [application.preferenceID])
+        XCTAssertEqual(decodeCount, 1)
+    }
+
+    func testCatalogCacheFollowsChangedBytesAndDoesNotReuseStaleApps() throws {
+        var cache = FinderMenuPreferences.CatalogCache()
+        let first = [application]
+        let second = [try XCTUnwrap(ApplicationMenuOption.defaults.first)]
+        let firstData = try ApplicationMenuOption.encodeCatalog(first)
+        let secondData = try ApplicationMenuOption.encodeCatalog(second)
+
+        cache.remember(first, encodedAs: firstData)
+        XCTAssertEqual(cache.read(firstData) { _ in
+            XCTFail("A catalog just written by this process does not need decoding")
+            return []
+        }.map(\.preferenceID), first.map(\.preferenceID))
+        XCTAssertEqual(cache.read(secondData).map(\.preferenceID), second.map(\.preferenceID))
+        XCTAssertTrue(cache.read(Data("not JSON".utf8)).isEmpty)
+        XCTAssertEqual(cache.read(firstData).map(\.preferenceID), first.map(\.preferenceID))
+        XCTAssertTrue(cache.read(nil).isEmpty)
+    }
+
     // MARK: - C-05 向后兼容
 
     /// 升级前的主 App / 扩展发来的 JSON 没有 `authorizedFolderPaths` 键，必须能解码成 nil。

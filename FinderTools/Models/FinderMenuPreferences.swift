@@ -17,6 +17,7 @@ enum FinderMenuPreferences {
 
     private static let applicationCatalogKey = "installedApplicationCatalog"
     private static let applicationCatalogRefreshDateKey = "installedApplicationCatalogRefreshDate"
+    private static var catalogCache = CatalogCache()
 
     private static var syncRequestObserver: NSObjectProtocol?
     private static var pendingBroadcastTask: Task<Void, Never>?
@@ -58,7 +59,9 @@ enum FinderMenuPreferences {
 
         // 目录没有变化就不重写大负载、不广播；刷新时间始终更新。有变化时两段一起发，
         // 直接复用刚编码好的目录 JSON，避免第二次编码（C-06）。
-        guard data != store.data(forKey: applicationCatalogKey) else { return }
+        let catalogChanged = data != store.data(forKey: applicationCatalogKey)
+        catalogCache.remember(applications, encodedAs: data)
+        guard catalogChanged else { return }
         store.set(data, forKey: applicationCatalogKey)
         scheduleBroadcast(settingsChanged: true, catalogData: data)
     }
@@ -106,11 +109,31 @@ enum FinderMenuPreferences {
     }
 
     private static var storedApplications: [ApplicationMenuOption] {
-        guard let data = store.data(forKey: applicationCatalogKey),
-              let applications = try? JSONDecoder().decode([ApplicationMenuOption].self, from: data) else {
-            return []
+        catalogCache.read(store.data(forKey: applicationCatalogKey))
+    }
+
+    /// 只保留一份解码后的目录；仍以当前 UserDefaults 数据为准，而不是以进程缓存为准。
+    nonisolated struct CatalogCache {
+        private var encodedData: Data?
+        private var decodedApplications: [ApplicationMenuOption] = []
+
+        mutating func read(
+            _ data: Data?,
+            decode: (Data) throws -> [ApplicationMenuOption] = {
+                try JSONDecoder().decode([ApplicationMenuOption].self, from: $0)
+            }
+        ) -> [ApplicationMenuOption] {
+            if encodedData != data {
+                decodedApplications = data.flatMap { try? decode($0) } ?? []
+                encodedData = data
+            }
+            return decodedApplications
         }
-        return applications
+
+        mutating func remember(_ applications: [ApplicationMenuOption], encodedAs data: Data) {
+            encodedData = data
+            decodedApplications = applications
+        }
     }
 
     private static func settings(
