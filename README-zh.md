@@ -104,13 +104,13 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build/ReleaseDerivedData \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES clean build
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
 
 make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
   -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
-输出 `dist/FinderTools-<版本>.dmg`，`make-dmg` 会打印大小与 SHA-256。窗口版式、背景、签名都在 dmgkit 里维护，中英双语安装说明仍在本仓库的 `doc/dmg/install-guide.txt`。详见 [doc/dmg/README.md](doc/dmg/README.md)。
+输出 `dist/FinderTools-<版本>.dmg`，`make-dmg` 会打印大小与 SHA-256。窗口版式、背景和签名由 dmgkit 管理，[中英双语安装说明](doc/dmg/install-guide.txt)保留在本仓库。
 
 ## 反馈
 

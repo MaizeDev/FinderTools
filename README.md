@@ -104,13 +104,13 @@ Release disk images are built with the standalone [dmgkit](https://github.com/Ma
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build/ReleaseDerivedData \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES clean build
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
 
 make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
   -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
-The output is `dist/FinderTools-<version>.dmg`, and `make-dmg` prints its size and SHA-256. The window layout, background and signature live in dmgkit; the bilingual install guide stays here in `doc/dmg/install-guide.txt`. See [doc/dmg/README.md](doc/dmg/README.md).
+The output is `dist/FinderTools-<version>.dmg`, and `make-dmg` prints its size and SHA-256. The window layout, background and signature live in dmgkit. The [bilingual install guide](doc/dmg/install-guide.txt) is in this repository.
 
 ## Feedback
 
