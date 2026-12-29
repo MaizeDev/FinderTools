@@ -41,32 +41,35 @@ nonisolated enum AuthorizationLocationPolicy {
         "/Users"
     ]
 
-    /// 所有目标都允许时才返回 `true`。
+    /// 所有目标都允许时才返回 `true`。一批目标共用系统目录快照，
+    /// 每个目标只展开一次符号链接，也不重复查询每个系统目录的卷规则。
     static func areTargetsSupported(_ targetURLs: [URL]) -> Bool {
-        targetURLs.allSatisfy(isTargetSupported)
+        guard !targetURLs.isEmpty else { return true }
+        let roots = restrictedFolders(restrictedRootLocations)
+        let subtrees = restrictedFolders(restrictedTargetSubtrees)
+
+        return targetURLs.allSatisfy { target in
+            let canonicalTarget = PathContainment.canonicalURL(target)
+            let components = canonicalTarget.pathComponents
+            if roots.contains(where: { $0.matches(canonicalTarget, components: components) }) {
+                return false
+            }
+            return !subtrees.contains { $0.contains(components) }
+        }
     }
 
     /// 目标的“位置”是否允许操作。只判断位置，不判断它是否已被授权。
     static func isTargetSupported(_ targetURL: URL) -> Bool {
-        let canonicalURL = PathContainment.canonicalURL(targetURL)
-
-        if canonicalURL.path == "/" {
-            return false
-        }
-
-        if restrictedRootLocations.contains(where: { isSamePath(canonicalURL, $0) }) {
-            return false
-        }
-
-        return !restrictedTargetSubtrees.contains { restrictedPath in
-            PathContainment.isInside(canonicalURL, folder: URL(fileURLWithPath: restrictedPath))
-        }
+        areTargetsSupported([targetURL])
     }
 
     /// 该文件夹能否被选作授权文件夹。只判断文件夹本身，不判断它是否已被授权。
     static func canAuthorizeFolder(_ folderURL: URL) -> Bool {
-        let canonicalURL = PathContainment.canonicalURL(folderURL)
-        return !restrictedRootLocations.contains { isSamePath(canonicalURL, $0) }
+        let canonicalFolder = PathContainment.canonicalURL(folderURL)
+        let components = canonicalFolder.pathComponents
+        return !restrictedFolders(restrictedRootLocations).contains {
+            $0.matches(canonicalFolder, components: components)
+        }
     }
 
     /// 目标是否就是个人目录本身：授权它等于授权整个个人目录，授权提示里要额外提醒。
@@ -80,14 +83,7 @@ nonisolated enum AuthorizationLocationPolicy {
         PathContainment.areEquivalent(targetURL, homeDirectory)
     }
 
-    /// 两个路径是否指向同一位置。
-    ///
-    /// 用“双向包含”而不是 `PathContainment.areEquivalent`：第二个方向里第一个参数
-    /// 是已存在的受限目录（如 `/System`），卷大小写规则因此总是从真实存在的路径读取；
-    /// 在区分大小写的卷上，`/system` 不会被误判成 `/System`（D-09 的规则仍是唯一来源）。
-    private static func isSamePath(_ url: URL, _ restrictedPath: String) -> Bool {
-        let restrictedURL = URL(fileURLWithPath: restrictedPath)
-        return PathContainment.isInside(url, folder: restrictedURL)
-            && PathContainment.isInside(restrictedURL, folder: url)
+    private static func restrictedFolders(_ paths: [String]) -> [PathContainment.Folder] {
+        paths.map { PathContainment.Folder(URL(fileURLWithPath: $0, isDirectory: true)) }
     }
 }

@@ -183,6 +183,24 @@ final class AuthorizationLocationPolicyTests: XCTestCase {
         )
     }
 
+    func testBatchUsesTheSameRootAndSubtreeRulesAsSingleTargets() {
+        let regularTargets = [
+            personalHome.appendingPathComponent("Desktop/a.txt"),
+            externalDiskFolder,
+            URL(fileURLWithPath: "/Applications/My Editor.app"),
+            URL(fileURLWithPath: "/System-old/config")
+        ]
+        let restrictedTargets = ["/", "/Users", "/Volumes", "/Applications", "/private/tmp/note", "/usr/bin/env"]
+
+        XCTAssertTrue(AuthorizationLocationPolicy.areTargetsSupported([]))
+        XCTAssertTrue(AuthorizationLocationPolicy.areTargetsSupported(regularTargets))
+        for path in restrictedTargets {
+            let restricted = URL(fileURLWithPath: path)
+            XCTAssertFalse(AuthorizationLocationPolicy.areTargetsSupported(regularTargets + [restricted]), path)
+            XCTAssertFalse(AuthorizationLocationPolicy.areTargetsSupported([restricted] + regularTargets), path)
+        }
+    }
+
     // MARK: - 大小写差异
 
     /// 大小写规则跟随卷（D-09）：默认 APFS 不区分大小写，`/system` 等同于 `/System`；

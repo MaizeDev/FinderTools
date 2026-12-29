@@ -29,8 +29,8 @@ nonisolated enum PathContainment {
         return isPrefix(lhsURL, of: rhsURL) && isPrefix(rhsURL, of: lhsURL)
     }
 
-    /// 一次匹配中复用授权目录的规范路径和卷规则。
-    private struct Folder {
+    /// 在同一批匹配中复用目录的规范路径和卷规则。
+    struct Folder {
         private let components: [String]
         private let isCaseSensitive: Bool
         let canonicalPathLength: Int
@@ -44,6 +44,16 @@ nonisolated enum PathContainment {
 
         func contains(_ targetComponents: [String]) -> Bool {
             PathContainment.isPrefix(components, of: targetComponents, caseSensitive: isCaseSensitive)
+        }
+
+        /// 根目录规则要求同一路径，不包含子目录；仍按双方各自的卷规则比较。
+        func matches(_ canonicalTarget: URL, components targetComponents: [String]) -> Bool {
+            guard components.count == targetComponents.count, contains(targetComponents) else {
+                return false
+            }
+            return components == targetComponents || PathContainment.isPrefix(
+                targetComponents, of: components, caseSensitive: PathContainment.isCaseSensitiveVolume(canonicalTarget)
+            )
         }
     }
 
