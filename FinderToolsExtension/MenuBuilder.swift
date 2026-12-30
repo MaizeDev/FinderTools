@@ -5,12 +5,29 @@ import os
 final class MenuBuilder {
     private let logger = Logger(subsystem: "com.wheat.FinderTools", category: "FinderSync")
     private let configuration: MenuConfiguration
+    private let primaryTypes: [NewFileType]
+    private let submenuTypes: [NewFileType]
     private let selectionMatcher: SelectionMatcher
     let applicationTags: ApplicationMenuTags
     private let cachedMenuIcons: [String: NSImage]
 
     init(configuration: MenuConfiguration, previousTags: ApplicationMenuTags = ApplicationMenuTags()) {
         self.configuration = configuration
+
+        var primaryTypes: [NewFileType] = []
+        var submenuTypes: [NewFileType] = []
+        for fileType in NewFileType.allCases {
+            let setting = configuration.newFileSetting(for: fileType)
+            guard setting.isEnabled else { continue }
+            switch setting.placement {
+            case .primary:
+                primaryTypes.append(fileType)
+            case .submenu:
+                submenuTypes.append(fileType)
+            }
+        }
+        self.primaryTypes = primaryTypes
+        self.submenuTypes = submenuTypes
 
         let enabledApplications = (configuration.applicationOptions ?? ApplicationMenuOption.defaults)
             .filter {
@@ -57,27 +74,19 @@ final class MenuBuilder {
             return nil
         }
 
-        var primaryTypes: [NewFileType] = []
-        var submenuTypes: [NewFileType] = []
-        for fileType in NewFileType.allCases {
-            let setting = configuration.newFileSetting(for: fileType)
-            guard setting.isEnabled else { continue }
-            switch setting.placement {
-            case .primary:
-                primaryTypes.append(fileType)
-            case .submenu:
-                submenuTypes.append(fileType)
-            }
-        }
         let menu = NSMenu(title: "")
 
-        primaryTypes.map { makeCreateMenuItem(for: $0, target: target) }.forEach(menu.addItem)
+        for fileType in primaryTypes {
+            menu.addItem(makeCreateMenuItem(for: fileType, target: target))
+        }
 
         if !submenuTypes.isEmpty {
             let parentItem = NSMenuItem(title: "新建文件", action: nil, keyEquivalent: "")
             parentItem.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
             let submenu = NSMenu(title: "新建文件")
-            submenuTypes.map { makeCreateMenuItem(for: $0, target: target) }.forEach(submenu.addItem)
+            for fileType in submenuTypes {
+                submenu.addItem(makeCreateMenuItem(for: fileType, target: target))
+            }
             parentItem.submenu = submenu
             menu.addItem(parentItem)
         }
