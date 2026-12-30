@@ -53,4 +53,29 @@ final class ApplicationMenuOptionCapabilitiesTests: XCTestCase {
         )
         XCTAssertFalse(decoded.isBundleOpener)
     }
+
+    func testCatalogEqualityIncludesOrderCapabilitiesAndIconData() throws {
+        func option(opensDirectories: Bool, icon: Data) -> ApplicationMenuOption {
+            ApplicationMenuOption(
+                preferenceID: "editor",
+                name: "Editor",
+                path: "/Applications/Editor.app",
+                fallbackSymbol: "doc.text",
+                opensDirectories: opensDirectories,
+                menuIconData: icon
+            )
+        }
+        let editor = option(opensDirectories: true, icon: Data([1]))
+        let preview = ApplicationMenuOption.defaults[1]
+        let catalog = [editor, preview]
+        let decoded = try JSONDecoder().decode(
+            [ApplicationMenuOption].self,
+            from: ApplicationMenuOption.encodeCatalog(catalog)
+        )
+
+        XCTAssertEqual(catalog, decoded)
+        XCTAssertNotEqual(catalog, [preview, editor])
+        XCTAssertNotEqual(editor, option(opensDirectories: false, icon: Data([1])))
+        XCTAssertNotEqual(editor, option(opensDirectories: true, icon: Data([2])))
+    }
 }

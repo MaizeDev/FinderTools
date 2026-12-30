@@ -6,7 +6,7 @@ import Foundation
 /// JSON 字段名（`preferenceID` / `name` / `path` / `fallbackSymbol` /
 /// `isEnabledByDefault` / `supportedExtensions` / `opensDirectories` / `menuIconData`）
 /// 不能改，扩展按这份结构解码主 App 广播的配置。
-nonisolated struct ApplicationMenuOption: Identifiable, Codable, Sendable {
+nonisolated struct ApplicationMenuOption: Identifiable, Codable, Equatable, Sendable {
     let preferenceID: String
     let name: String
     let path: String

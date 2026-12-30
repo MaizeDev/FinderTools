@@ -116,7 +116,7 @@ final class FinderSync: FIFinderSync {
             return
         }
 
-        configurationStore.adoptLegacyConfiguration(configuration, encodedData: data)
+        guard configurationStore.adoptLegacyConfiguration(configuration, encodedData: data) else { return }
         rebuildMenu()
         logger.notice("Adopted a full menu configuration from the pre-split protocol")
     }

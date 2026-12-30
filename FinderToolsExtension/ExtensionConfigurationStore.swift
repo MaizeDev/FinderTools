@@ -90,13 +90,20 @@ final class ExtensionConfigurationStore {
     }
 
     /// 旧协议（整份配置）：拆开保存；旧键也更新，回滚到旧版本后旧扩展还能读到最新配置。
-    func adoptLegacyConfiguration(_ configuration: MenuConfiguration, encodedData: Data) {
-        updateSettings(from: configuration)
-        if let options = configuration.applicationOptions {
+    func adoptLegacyConfiguration(_ configuration: MenuConfiguration, encodedData: Data) -> Bool {
+        let settingsChanged = updateSettings(from: configuration)
+        var catalogChanged = false
+        // Compare with the active split state, not the last legacy packet: a split
+        // update may have arrived between identical legacy notifications.
+        if let options = configuration.applicationOptions, options != applicationOptions {
             applicationOptions = options
             persistApplicationOptions(options)
+            catalogChanged = true
         }
-        preferences.set(encodedData, forKey: Key.legacyConfiguration)
+        if preferences.data(forKey: Key.legacyConfiguration) != encodedData {
+            preferences.set(encodedData, forKey: Key.legacyConfiguration)
+        }
+        return settingsChanged || catalogChanged
     }
 
     private func persistSettings(_ settings: MenuConfiguration) {
