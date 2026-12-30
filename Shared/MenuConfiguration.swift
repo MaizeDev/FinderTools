@@ -16,7 +16,7 @@ nonisolated enum MenuPlacement: String, CaseIterable, Identifiable, Codable, Sen
 }
 
 /// 单个菜单项的设置。JSON 键 `isEnabled` / `placement` 不能改。
-nonisolated struct MenuItemSetting: Codable, Sendable {
+nonisolated struct MenuItemSetting: Codable, Equatable, Sendable {
     let isEnabled: Bool
     let placement: MenuPlacement
 
@@ -83,6 +83,13 @@ nonisolated struct MenuConfiguration: Codable, Sendable {
             applicationOptions: nil,
             authorizedFolderPaths: authorizedFolderPaths
         )
+    }
+
+    /// Compares the settings segment without touching the catalog or its icons.
+    func hasSameSettings(as other: MenuConfiguration) -> Bool {
+        newFiles == other.newFiles
+            && applications == other.applications
+            && authorizedFolderPaths == other.authorizedFolderPaths
     }
 
     /// C-06：把设置段和最新的应用目录合并回 `MenuBuilder` 认识的整份配置。

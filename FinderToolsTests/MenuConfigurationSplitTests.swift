@@ -95,6 +95,30 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertNil(decoded.applicationOptions)
     }
 
+    func testSettingsEqualityIgnoresCatalogChanges() {
+        let full = fullConfiguration(authorizedFolderPaths: authorizedFolderPaths)
+        XCTAssertTrue(full.hasSameSettings(as: full.removingApplicationOptions()))
+        XCTAssertTrue(full.hasSameSettings(as: full.merging(applicationOptions: [])))
+    }
+
+    func testSettingsEqualityIncludesBothMenuDictionariesAndLegacyAuthorizationField() {
+        let original = fullConfiguration()
+        let newFileChange = MenuConfiguration(
+            newFiles: ["text": MenuItemSetting(isEnabled: false, placement: .submenu)],
+            applications: original.applications,
+            applicationOptions: nil
+        )
+        let placementChange = MenuConfiguration(
+            newFiles: original.newFiles,
+            applications: ["vscode": MenuItemSetting(isEnabled: false, placement: .submenu)],
+            applicationOptions: nil
+        )
+
+        XCTAssertFalse(original.hasSameSettings(as: newFileChange))
+        XCTAssertFalse(original.hasSameSettings(as: placementChange))
+        XCTAssertFalse(original.hasSameSettings(as: fullConfiguration(authorizedFolderPaths: [])))
+    }
+
     func testEmptyConfigurationDefaultsToOfficeTemplatesAndPlainText() {
         let types = NewFileType.allCases.filter {
             MenuConfiguration.defaults.newFileSetting(for: $0).isEnabled

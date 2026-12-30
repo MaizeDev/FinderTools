@@ -91,7 +91,7 @@ final class FinderSync: FIFinderSync {
             return
         }
 
-        configurationStore.updateSettings(from: configuration)
+        guard configurationStore.updateSettings(from: configuration) else { return }
         rebuildMenu()
         logger.notice("Updated Finder menu settings")
     }

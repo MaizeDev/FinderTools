@@ -20,6 +20,7 @@ final class ExtensionConfigurationStore {
     )
 
     private let preferences: UserDefaults
+    private var hasStoredSettings: Bool
     private var applicationOptionsData: Data?
 
     private(set) var settings: MenuConfiguration
@@ -29,6 +30,7 @@ final class ExtensionConfigurationStore {
         self.preferences = preferences
 
         let storedSettings = Self.decodeSettings(from: preferences)
+        hasStoredSettings = storedSettings != nil
         let storedOptionsData = preferences.data(forKey: Key.applicationOptions)
         let storedOptions = Self.decodeApplicationOptions(from: storedOptionsData)
         // 只记录已经成功解码的目录，损坏的数据不能被当成一次有效同步。
@@ -63,10 +65,18 @@ final class ExtensionConfigurationStore {
         settings.merging(applicationOptions: applicationOptions)
     }
 
-    /// 设置段更新（开关变更 / syncRequest）。
-    func updateSettings(from configuration: MenuConfiguration) {
-        settings = configuration.removingApplicationOptions()
-        persistSettings(settings)
+    /// Returns whether the settings changed and the menu needs to be rebuilt.
+    @discardableResult
+    func updateSettings(from configuration: MenuConfiguration) -> Bool {
+        let didChange = !settings.hasSameSettings(as: configuration)
+        if didChange {
+            settings = configuration.removingApplicationOptions()
+        }
+        if didChange || !hasStoredSettings {
+            // The first valid update also repairs a missing or corrupt cache.
+            persistSettings(settings)
+        }
+        return didChange
     }
 
     /// 应用目录段更新：相同的有效快照无需解码、写入或重建菜单。
@@ -95,6 +105,7 @@ final class ExtensionConfigurationStore {
             return
         }
         preferences.set(data, forKey: Key.settings)
+        hasStoredSettings = true
     }
 
     private func persistApplicationOptions(_ options: [ApplicationMenuOption]) {
