@@ -82,7 +82,7 @@ final class SelectionMatcherTests: XCTestCase {
         )
     }
 
-    private func package(_ path: String, contentType: String) -> SelectionItem {
+    private func package(_ path: String, contentType: String? = nil) -> SelectionItem {
         SelectionItem(
             url: URL(fileURLWithPath: path, isDirectory: true),
             isDirectory: true,
@@ -155,6 +155,18 @@ final class SelectionMatcherTests: XCTestCase {
         XCTAssertEqual(identifiers(result), ["rtfdEditor"])
     }
 
+    func testPackageWithoutTypeOrDirectoryOpenersUsesBundleOpenersInCatalogOrder() {
+        let catalog = [
+            Self.application(id: "zBundleOpener", isBundleOpener: true),
+            Self.application(id: "editor", opensAnyFile: true),
+            Self.application(id: "aBundleOpener", isBundleOpener: true)
+        ]
+
+        let result = makeMatcher(catalog).applications(for: [package("/tmp/Unknown.app")])
+
+        XCTAssertEqual(result.map(\.preferenceID), ["zBundleOpener", "aBundleOpener"])
+    }
+
     // MARK: - UTType.conforms(to:) 兜底
 
     func testFallbackMatchesDeclaredSupertype() {
@@ -164,6 +176,21 @@ final class SelectionMatcherTests: XCTestCase {
             file("/tmp/config.custom", contentType: "public.json")
         ])
         XCTAssertEqual(identifiers(result), editorIDs.union(["dataViewer"]))
+    }
+
+    func testFallbackKeepsExactAndConformingMatchesInCatalogOrder() {
+        let catalog = [
+            Self.application(id: "zJSONViewer", supportedTypeIdentifiers: ["public.json"]),
+            Self.application(id: "imageViewer", supportedTypeIdentifiers: ["public.image"]),
+            Self.application(id: "editor", opensAnyFile: true),
+            Self.application(id: "aDataViewer", supportedTypeIdentifiers: ["public.data"])
+        ]
+
+        let result = makeMatcher(catalog).applications(for: [
+            file("/tmp/config.custom", contentType: "public.json")
+        ])
+
+        XCTAssertEqual(result.map(\.preferenceID), ["zJSONViewer", "editor", "aDataViewer"])
     }
 
     // MARK: - 多选取交集

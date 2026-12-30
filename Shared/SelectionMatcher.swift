@@ -30,17 +30,6 @@ nonisolated struct SelectionItem: Sendable {
     var contentType: UTType? {
         contentTypeIdentifier.flatMap { UTType($0) }
     }
-
-    /// 选中的类型是否等于 App 声明的某个类型，或是它的子类型
-    /// （例如 `public.go-source` 符合 `public.source-code`）。
-    func matchesAny(of declaredTypeIdentifiers: [String]) -> Bool {
-        guard let contentType else { return false }
-        return declaredTypeIdentifiers.contains { identifier in
-            if identifier == contentType.identifier { return true }
-            guard let declaredType = UTType(identifier) else { return false }
-            return contentType.conforms(to: declaredType)
-        }
-    }
 }
 
 /// 根据选中项和菜单快照决定应显示哪些 App（C-02 / C-03 / C-04）。
@@ -101,20 +90,33 @@ nonisolated struct SelectionMatcher: Sendable {
 
     /// 快照里没有这个扩展名时的兜底：符合声明 UTType 的 App，加上能打开任意文件的编辑器。
     private func fallbackApplications(for item: SelectionItem) -> [ApplicationMenuOption] {
-        allApplications.filter { application in
-            application.opensAnyFile
-                || item.matchesAny(of: application.supportedTypeIdentifiers)
-        }
+        applications(matching: item.contentType, includingAnyFile: true)
     }
 
     /// 包（`.app`、`.rtfd`、`.xcodeproj` 等）单独处理（C-03）：
     /// 优先显示声明了该包类型的 App；否则交给能打开文件夹的 App（终端、编辑器、IDE）。
     private func packageApplications(for item: SelectionItem) -> [ApplicationMenuOption] {
-        let conforming = allApplications.filter {
-            item.matchesAny(of: $0.supportedTypeIdentifiers)
-        }
+        let conforming = applications(matching: item.contentType, includingAnyFile: false)
         if !conforming.isEmpty { return conforming }
         if !directoryApplications.isEmpty { return directoryApplications }
         return allApplications.filter(\.isBundleOpener)
+    }
+
+    /// 选中项的类型只解析一次，再与各个 App 声明的类型比较。
+    private func applications(
+        matching contentType: UTType?,
+        includingAnyFile: Bool
+    ) -> [ApplicationMenuOption] {
+        guard let contentType else {
+            return includingAnyFile ? allApplications.filter(\.opensAnyFile) : []
+        }
+        return allApplications.filter { application in
+            if includingAnyFile && application.opensAnyFile { return true }
+            return application.supportedTypeIdentifiers.contains { identifier in
+                if identifier == contentType.identifier { return true }
+                guard let declaredType = UTType(identifier) else { return false }
+                return contentType.conforms(to: declaredType)
+            }
+        }
     }
 }
