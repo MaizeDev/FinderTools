@@ -16,9 +16,10 @@ func checkOpenWithMenu(target: FinderSync) {
     let editor = app("Editor", opensDirectories: true)
     let viewer = app("Viewer")
     let reader = app("Reader")
-    let catalog = [viewer, app("Hidden"), editor, reader]
+    let browser = app("Browser")
+    let catalog = [viewer, app("Hidden"), editor, reader, browser]
     let settings: [String: MenuItemSetting] = [
-        "Editor": primary, "Viewer": .defaults, "Reader": .defaults, "Hidden": disabled
+        "Editor": primary, "Browser": primary, "Viewer": .defaults, "Reader": .defaults, "Hidden": disabled
     ]
     let builder = MenuBuilder(configuration: MenuConfiguration(
         newFiles: [:], applications: settings, applicationOptions: catalog
@@ -35,9 +36,10 @@ func checkOpenWithMenu(target: FinderSync) {
            && builder.makeOpenWithMenu(selectedURLs: [], target: target) == nil,
            "missing and empty selections suppress Open With")
     let root = builder.makeOpenWithMenu(selectedURLs: [file], target: target)!.items
-    expect(root.map(\.title) == ["使用Editor打开", "使用软件打开"] && opens(root[0], editor),
-           "primary app has the correct target, selector and path")
-    let submenu = root[1].submenu!.items
+    expect(root.map(\.title) == ["使用Editor打开", "使用Browser打开", "使用软件打开"]
+           && opens(root[0], editor) && opens(root[1], browser),
+           "primary apps retain catalog order, targets, selectors and paths")
+    let submenu = root[2].submenu!.items
     expect(submenu.count == 4 && submenu.prefix(2).map(\.title) == ["Viewer", "Reader"]
            && opens(submenu[0], viewer) && opens(submenu[1], reader),
            "submenu retains catalog order and tag mappings while excluding disabled apps")

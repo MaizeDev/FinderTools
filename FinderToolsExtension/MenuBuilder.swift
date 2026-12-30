@@ -130,13 +130,17 @@ final class MenuBuilder {
             return nil
         }
 
-        let applicationOptions = selectionMatcher.applications(for: selectedURLs)
-        let primaryOptions = applicationOptions.filter { option in
-            configuration.applicationSetting(for: option.preferenceID).placement == .primary
+        var primaryOptions: [ApplicationMenuOption] = []
+        var submenuOptions: [ApplicationMenuOption] = []
+        for option in selectionMatcher.applications(for: selectedURLs) {
+            switch configuration.applicationSetting(for: option.preferenceID).placement {
+            case .primary:
+                primaryOptions.append(option)
+            case .submenu:
+                submenuOptions.append(option)
+            }
         }
-        let submenuOptions = applicationOptions.filter { option in
-            configuration.applicationSetting(for: option.preferenceID).placement == .submenu
-        }
+
         let chooseOtherSetting = configuration.applicationSetting(for: "other")
         let hasPrimaryChooseOther = chooseOtherSetting.isEnabled
             && chooseOtherSetting.placement == .primary
