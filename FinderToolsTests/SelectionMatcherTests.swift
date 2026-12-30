@@ -195,6 +195,43 @@ final class SelectionMatcherTests: XCTestCase {
 
     // MARK: - 多选取交集
 
+    func testRepeatedDirectoriesAndExtensionlessFilesKeepSnapshotIntersectionInCatalogOrder() {
+        let catalog = [
+            Self.application(id: "z", supportedExtensions: ["txt"], opensDirectories: true, opensAnyFile: true),
+            Self.application(id: "folder", supportedExtensions: ["txt"], opensDirectories: true),
+            Self.application(id: "editor", supportedExtensions: ["txt"], opensAnyFile: true),
+            Self.application(id: "noSnapshot", opensDirectories: true, opensAnyFile: true),
+            Self.application(id: "a", supportedExtensions: ["txt"], opensDirectories: true, opensAnyFile: true)
+        ]
+        let items = [
+            directory("/tmp/a.txt"), file("/tmp/Makefile"), file("/tmp/b.TXT"),
+            file("/tmp/.gitignore", contentType: "public.shell-script"), directory("/tmp/folder")
+        ]
+        var visited: [URL] = []
+        let result = makeMatcher(catalog).applications(for: items.map(\.url)) { url in
+            visited.append(url)
+            return items[visited.count - 1]
+        }
+
+        XCTAssertEqual(visited, items.map(\.url))
+        XCTAssertEqual(result.map(\.preferenceID), ["z", "a"])
+    }
+
+    func testRepeatedDirectoriesStillCheckEachPackageAndStopAtEmptyIntersection() {
+        let items = [
+            directory("/tmp/first"), package("/tmp/Unknown.app"), directory("/tmp/second"),
+            package("/tmp/notes.rtfd", contentType: "com.apple.rtfd"), file("/tmp/Makefile")
+        ]
+        var visited: [URL] = []
+        let result = matcher.applications(for: items.map(\.url)) { url in
+            visited.append(url)
+            return items[visited.count - 1]
+        }
+
+        XCTAssertTrue(result.isEmpty)
+        XCTAssertEqual(visited, items.prefix(4).map(\.url))
+    }
+
     func testRepeatedSnapshotsPreserveIntersectionAndReadEveryItem() {
         let catalog = [
             Self.application(id: "z", supportedExtensions: ["txt", "md"]),

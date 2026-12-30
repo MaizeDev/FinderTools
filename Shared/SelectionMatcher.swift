@@ -60,19 +60,28 @@ nonisolated struct SelectionMatcher: Sendable {
         guard !allApplications.isEmpty else { return [] }
 
         var matchingIDs: Set<String>?
+        // 同一选区内，普通目录、无扩展名文件和每种非空快照各只需求交一次。
+        // 先读取元数据再分类，包和按内容类型兜底的文件仍逐项匹配。
+        var matchedDirectory = false
+        var matchedExtensionlessFile = false
         var matchedExtensions = Set<String>()
         for item in items {
             let selection = resolveItem(item)
             let candidates: [ApplicationMenuOption]
-            if selection.isDirectory {
-                candidates = selection.isPackage ? packageApplications(for: selection) : directoryApplications
+            if selection.isDirectory && selection.isPackage {
+                candidates = packageApplications(for: selection)
+            } else if selection.isDirectory {
+                if matchedDirectory { continue }
+                matchedDirectory = true
+                candidates = directoryApplications
             } else {
                 let fileExtension = selection.filenameExtension
                 if fileExtension.isEmpty {
                     // 无扩展名的文件（Makefile、Dockerfile 等）只给编辑器类 App。
+                    if matchedExtensionlessFile { continue }
+                    matchedExtensionlessFile = true
                     candidates = allApplications.filter(\.opensAnyFile)
                 } else if let snapshot = applicationsByExtension[fileExtension], !snapshot.isEmpty {
-                    // 同一快照重复求交不会改变结果。目录、包和按内容类型兜底的文件仍逐项匹配。
                     if items.count > 1, !matchedExtensions.insert(fileExtension).inserted { continue }
                     candidates = snapshot
                 } else {
