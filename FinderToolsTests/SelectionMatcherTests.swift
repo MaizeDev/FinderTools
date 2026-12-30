@@ -220,6 +220,16 @@ final class SelectionMatcherTests: XCTestCase {
         XCTAssertTrue(result.isEmpty)
     }
 
+    func testEmptyApplicationCatalogSkipsSelectionMetadata() {
+        let item = file("/tmp/readme.txt")
+        let result = makeMatcher([]).applications(for: [item.url]) { _ in
+            XCTFail("An empty catalog cannot match any item and should not read metadata")
+            return item
+        }
+
+        XCTAssertTrue(result.isEmpty)
+    }
+
     func testDisjointSelectionStopsReadingRemainingMetadata() {
         let selection = [
             file("/tmp/readme.docx"),

@@ -40,7 +40,7 @@ nonisolated struct SelectionMatcher: Sendable {
     let applicationsByExtension: [String: [ApplicationMenuOption]]
     let directoryApplications: [ApplicationMenuOption]
 
-    /// 扩展的运行入口：仅在匹配到该项时读取元数据，交集为空后不再访问文件系统。
+    /// 扩展的运行入口：没有启用的 App 或交集已为空时，不再读取选区元数据。
     func applications(
         for selectedURLs: [URL],
         readItem: (URL) -> SelectionItem = SelectionItem.make(for:)
@@ -57,6 +57,8 @@ nonisolated struct SelectionMatcher: Sendable {
         for items: [Item],
         resolveItem: (Item) -> SelectionItem
     ) -> [ApplicationMenuOption] {
+        guard !allApplications.isEmpty else { return [] }
+
         var matchingIDs: Set<String>?
         for item in items {
             let itemIDs = Set(applications(for: resolveItem(item)).map(\.preferenceID))

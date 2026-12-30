@@ -68,6 +68,14 @@ func checkOpenWithMenu(target: FinderSync) {
            && updated.applicationPath(forTag: submenu[0].tag) == nil,
            "previously issued menu tags still identify the same app or become invalid")
 
+    let allDisabled = MenuBuilder(configuration: MenuConfiguration(
+        newFiles: [:], applications: ["Viewer": disabled], applicationOptions: [viewer]
+    ))
+    let chooserMenu = allDisabled.makeOpenWithMenu(selectedURLs: [file], target: target)
+    expect(chooserMenu?.items.map(\.title) == ["使用软件打开"]
+           && chooserMenu?.items.first?.submenu?.items.map(isChooseOther) == [true],
+           "disabling all catalog apps preserves the default chooser")
+
     let noChooser = MenuBuilder(configuration: MenuConfiguration(
         newFiles: [:], applications: ["Viewer": primary, "other": disabled], applicationOptions: [viewer]
     ))
