@@ -52,7 +52,11 @@ open_app() {
 }
 
 case "$MODE" in
-  --build|build|--test|test)
+  --test|test)
+    "$ROOT_DIR/script/tests/test_extension_configuration.sh"
+    printf 'Debug app and embedded Finder extension: %s\n' "$BUILT_APP"
+    ;;
+  --build|build)
     printf 'Debug app and embedded Finder extension: %s\n' "$BUILT_APP"
     ;;
   run)

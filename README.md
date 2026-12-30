@@ -94,7 +94,7 @@ You need Xcode 27.1 or later (the version this release was built and tested with
 2. Select the `FinderTools` scheme.
 3. Click the Run button to build the app.
 
-Run `./script/build_and_run.sh` to build and open the Debug app under `.build/DerivedData`. Use `--build` to build without opening it, `--test` to run the unit tests, or `--verify` to check that the checkout’s app process started. The script does not replace an installed copy, change Finder extension settings, or restart Finder.
+Run `./script/build_and_run.sh` to build and open the Debug app under `.build/DerivedData`. Use `--build` to build without opening it, `--test` to run the Xcode tests and the isolated extension configuration checks, or `--verify` to check that the checkout’s app process started. To run the configuration checks alone, use `./script/tests/test_extension_configuration.sh`; it does not launch Finder or modify your preferences. The build script does not replace an installed copy, change Finder extension settings, or restart Finder.
 
 For Finder menu testing, quit other FinderTools copies first, open the Debug app, and enable its Finder extension in System Settings. Then check the menu on a disposable file or folder. A successful build or `--verify` run confirms neither extension activation nor menu behavior.
 
