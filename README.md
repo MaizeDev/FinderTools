@@ -103,15 +103,14 @@ For Finder menu testing, quit other FinderTools copies first, open the Debug app
 Release disk images are built with the standalone [dmgkit](https://github.com/MaizeDev/dmgkit) tool. Build a Release product, verify the bundle locally, then hand it to `make-dmg`:
 
 ```bash
+app=".build/ReleaseDerivedData/Build/Products/Release/FinderTools.app"
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build/ReleaseDerivedData \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
-
-./script/verify_app_bundle.sh .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app
-
-make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
-  -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build &&
+  ./script/verify_app_bundle.sh "$app" &&
+  version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" &&
+  make-dmg "$app" -v "$version" -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
 The verifier checks bundle structure, code signature integrity, and the three embedded Office template archives. It does not verify notarization, Finder extension activation, or whether Office can open the templates. It does not install or launch anything.

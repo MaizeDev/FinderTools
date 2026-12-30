@@ -103,15 +103,14 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 发布 DMG 由独立的打包工具 [dmgkit](https://github.com/MaizeDev/dmgkit) 生成。先构建 Release 产物并在本地验证 App 包，再交给 `make-dmg`：
 
 ```bash
+app=".build/ReleaseDerivedData/Build/Products/Release/FinderTools.app"
 xcodebuild -project FinderTools.xcodeproj -scheme FinderTools \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build/ReleaseDerivedData \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build
-
-./script/verify_app_bundle.sh .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app
-
-make-dmg .build/ReleaseDerivedData/Build/Products/Release/FinderTools.app \
-  -v 1.1.2 -o dist --guide "doc/dmg/install-guide.txt"
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=YES build &&
+  ./script/verify_app_bundle.sh "$app" &&
+  version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" &&
+  make-dmg "$app" -v "$version" -o dist --guide "doc/dmg/install-guide.txt"
 ```
 
 验证脚本检查 App 包结构、代码签名完整性和三个内置 Office 模板压缩包。它不会安装或启动 App，也不验证公证、访达扩展是否已启用，或 Office 能否打开模板。
