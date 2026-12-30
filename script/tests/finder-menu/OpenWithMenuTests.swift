@@ -83,4 +83,35 @@ func checkOpenWithMenu(target: FinderSync) {
            "no matches and no chooser suppress the entire menu")
     expect(noChooser.makeOpenWithMenu(selectedURLs: [file], target: target)?.items.map(\.title) == ["使用Viewer打开"],
            "primary-only matches do not create an empty submenu")
+
+    let atLimit = Array(repeating: file, count: 500)
+    let oversized = atLimit + [file]
+    expect(builder.makeOpenWithMenu(selectedURLs: atLimit, target: target)?.items.map(\.title) == root.map(\.title),
+           "500 items retain the normal Open With menu")
+    for (label, enabled) in [("apps and chooser", builder), ("chooser only", allDisabled), ("apps only", noChooser)] {
+        let items = enabled.makeOpenWithMenu(selectedURLs: oversized, target: target)?.items ?? []
+        expect(items.count == 1 && items[0].title.contains("500") && !items[0].isEnabled
+               && items[0].action == nil && items[0].submenu == nil,
+               "501 items show only a disabled limit hint (\(label))")
+    }
+    let none = MenuBuilder(configuration: MenuConfiguration(
+        newFiles: [:], applications: ["Viewer": disabled, "other": disabled], applicationOptions: [viewer]
+    ))
+    expect(none.makeOpenWithMenu(selectedURLs: oversized, target: target) == nil,
+           "disabling both catalog apps and the chooser also hides the limit hint")
+
+    // The selection may grow between displaying the menu and clicking an action.
+    let paths = (0..<500).map { URL(fileURLWithPath: "/sample/中文 & #\($0).txt", isDirectory: false) }
+    for application in [editor.path, nil] {
+        let url = CommandSender.selectionURL(items: paths, applicationPath: application)!
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        let action = application == nil ? "choose" : "open"
+        let appQuery = application.map { [URLQueryItem(name: "application", value: $0)] } ?? []
+        let itemQuery = paths.map { URLQueryItem(name: "item", value: $0.path) }
+        expect(url.scheme == "findertools" && url.host == action && query == appQuery + itemQuery,
+               "\(action) preserves all 500 paths in order")
+        let feedback = CommandSender.selectionURL(items: paths + [file], applicationPath: application)
+        expect(feedback?.absoluteString == "findertools://too-many-items",
+               "\(action) sends only path-free feedback at 501 items")
+    }
 }

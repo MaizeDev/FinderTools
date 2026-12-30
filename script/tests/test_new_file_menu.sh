@@ -6,12 +6,14 @@ ARTIFACT_ROOT="$ROOT_DIR/.build/new-file-menu-tests"
 mkdir -p "$ARTIFACT_ROOT"
 run_dir="$(mktemp -d "$ARTIFACT_ROOT/run.XXXXXXXX")"
 
-# Exercise the production menu builder with a stand-in for its action target.
+# Exercise menu construction and URL encoding without calling NSWorkspace.open.
 xcrun swiftc -module-cache-path "$ARTIFACT_ROOT/ModuleCache" \
     "$ROOT_DIR/script/tests/finder-menu/main.swift" \
     "$ROOT_DIR/script/tests/finder-menu/NewFileMenuTests.swift" \
     "$ROOT_DIR/script/tests/finder-menu/OpenWithMenuTests.swift" \
     "$ROOT_DIR/FinderToolsExtension/MenuBuilder.swift" \
+    "$ROOT_DIR/FinderToolsExtension/CommandSender.swift" \
+    "$ROOT_DIR/FinderToolsExtension/MainAppLiveness.swift" \
     "$ROOT_DIR/Shared/ApplicationMenuOption.swift" \
     "$ROOT_DIR/Shared/ApplicationMenuTags.swift" \
     "$ROOT_DIR/Shared/MenuConfiguration.swift" \

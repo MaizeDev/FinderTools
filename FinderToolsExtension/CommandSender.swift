@@ -6,42 +6,55 @@ nonisolated struct CommandSender {
     private let logger = Logger(subsystem: "com.wheat.FinderTools", category: "FinderSync")
 
     func createFile(in directoryURL: URL, fileExtension: String) {
-        send(
+        send(Self.commandURL(
             action: "create",
             queryItems: [
                 URLQueryItem(name: "directory", value: directoryURL.path),
                 URLQueryItem(name: "type", value: fileExtension)
             ]
-        )
+        ))
     }
 
     func openInTerminal(directoryURL: URL) {
-        send(
+        send(Self.commandURL(
             action: "terminal",
             queryItems: [URLQueryItem(name: "directory", value: directoryURL.path)]
-        )
+        ))
     }
 
     func open(items itemURLs: [URL], applicationPath: String) {
-        var queryItems = [URLQueryItem(name: "application", value: applicationPath)]
-        queryItems.append(contentsOf: itemURLs.map { URLQueryItem(name: "item", value: $0.path) })
-        send(action: "open", queryItems: queryItems)
+        send(Self.selectionURL(items: itemURLs, applicationPath: applicationPath))
     }
 
     func chooseOther(items itemURLs: [URL]) {
-        send(
-            action: "choose",
-            queryItems: itemURLs.map { URLQueryItem(name: "item", value: $0.path) }
-        )
+        send(Self.selectionURL(items: itemURLs, applicationPath: nil))
     }
 
-    private func send(action: String, queryItems: [URLQueryItem]) {
+    static func selectionURL(items: [URL], applicationPath: String?) -> URL? {
+        guard items.count <= FinderSelectionLimit.maximumItemCount else {
+            return commandURL(action: FinderSelectionLimit.exceededAction, queryItems: nil)
+        }
+
+        var queryItems: [URLQueryItem] = []
+        if let applicationPath {
+            queryItems.append(URLQueryItem(name: "application", value: applicationPath))
+        }
+        for item in items {
+            queryItems.append(URLQueryItem(name: "item", value: item.path))
+        }
+        return commandURL(action: applicationPath == nil ? "choose" : "open", queryItems: queryItems)
+    }
+
+    private static func commandURL(action: String, queryItems: [URLQueryItem]?) -> URL? {
         var components = URLComponents()
         components.scheme = "findertools"
         components.host = action
         components.queryItems = queryItems
+        return components.url
+    }
 
-        guard let commandURL = components.url else {
+    private func send(_ commandURL: URL?) {
+        guard let commandURL, let action = commandURL.host else {
             logger.error("Could not send Finder action to the main app")
             return
         }

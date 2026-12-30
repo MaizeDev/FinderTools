@@ -130,6 +130,22 @@ final class MenuBuilder {
             return nil
         }
 
+        let chooseOtherSetting = configuration.applicationSetting(for: "other")
+        if selectedURLs.count > FinderSelectionLimit.maximumItemCount {
+            guard chooseOtherSetting.isEnabled || !selectionMatcher.allApplications.isEmpty else {
+                return nil
+            }
+            let menu = NSMenu(title: "")
+            menu.autoenablesItems = false
+            let hint = NSMenuItem(
+                title: "使用软件打开：最多 \(FinderSelectionLimit.maximumItemCount) 项，请分批选择",
+                action: nil, keyEquivalent: ""
+            )
+            hint.isEnabled = false
+            menu.addItem(hint)
+            return menu
+        }
+
         var primaryOptions: [ApplicationMenuOption] = []
         var submenuOptions: [ApplicationMenuOption] = []
         for option in selectionMatcher.applications(for: selectedURLs) {
@@ -141,7 +157,6 @@ final class MenuBuilder {
             }
         }
 
-        let chooseOtherSetting = configuration.applicationSetting(for: "other")
         let hasPrimaryChooseOther = chooseOtherSetting.isEnabled
             && chooseOtherSetting.placement == .primary
         let hasSubmenuChooseOther = chooseOtherSetting.isEnabled

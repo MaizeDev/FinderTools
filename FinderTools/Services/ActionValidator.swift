@@ -31,7 +31,7 @@ nonisolated enum ActionValidationError: Error, Equatable, LocalizedError {
 ///   在弹授权提示之前调用，恶意 URL 不会触发授权流程。
 /// - `validateAuthorizedTargets(_:)`：所有目标必须落在可用授权文件夹内，取得访问权限后再校验。
 nonisolated enum ActionValidator {
-    static let maximumItemCount = 500
+    static let maximumItemCount = FinderSelectionLimit.maximumItemCount
     static let supportedCreateExtensions: Set<String> =
         Set(NewFileType.allCases.map(\.fileExtension))
 
@@ -49,7 +49,7 @@ nonisolated enum ActionValidator {
             break
 
         case .open(let application, let items):
-            try Self.validateItemCount(items)
+            try Self.validateItemCount(items.count)
             guard application.pathExtension.lowercased() == "app",
                   FileManager.default.fileExists(atPath: application.path),
                   matchesEnabledApplication(application, paths: enabledApplicationPaths()) else {
@@ -57,7 +57,7 @@ nonisolated enum ActionValidator {
             }
 
         case .choose(let items):
-            try Self.validateItemCount(items)
+            try Self.validateItemCount(items.count)
         }
     }
 
@@ -74,8 +74,8 @@ nonisolated enum ActionValidator {
         }
     }
 
-    private static func validateItemCount(_ items: [URL]) throws {
-        guard items.count <= maximumItemCount else {
+    static func validateItemCount(_ count: Int) throws {
+        guard count <= maximumItemCount else {
             throw ActionValidationError.tooManyItems(limit: maximumItemCount)
         }
     }

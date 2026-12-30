@@ -151,19 +151,36 @@ final class ActionValidatorTests: XCTestCase {
         XCTAssertNoThrow(try validateParameters(command))
     }
 
-    func testRejectsTooManyItems() {
-        let items = (0..<(ActionValidator.maximumItemCount + 1)).map {
-            desktop.appendingPathComponent("file\($0).txt")
+    func testSelectionCountBoundaryForBothActionsWithoutParsing() {
+        let items = Array(repeating: desktop, count: 500)
+        let application = URL(fileURLWithPath: textEditPath)
+        func actions(_ selection: [URL]) -> [FinderCommand.Action] {
+            [.open(application: application, items: selection), .choose(items: selection)]
         }
-        let command = FinderCommand(action: .open(
-            application: URL(fileURLWithPath: textEditPath),
-            items: items
-        ))
-        XCTAssertThrowsError(try validateParameters(command)) { error in
-            XCTAssertEqual(
-                error as? ActionValidationError,
-                .tooManyItems(limit: ActionValidator.maximumItemCount)
-            )
+        for action in actions(items) {
+            XCTAssertNoThrow(try validateParameters(FinderCommand(action: action)))
+        }
+        for action in actions(items + [desktop]) {
+            XCTAssertThrowsError(try validateParameters(FinderCommand(action: action))) { error in
+                XCTAssertEqual(error as? ActionValidationError, .tooManyItems(limit: 500))
+            }
+        }
+    }
+
+    func testOversizedLegacyURLsAndPathFreeFeedbackFailBeforeDispatch() throws {
+        let items = Array(repeating: "item=/sample/file.txt", count: 500).joined(separator: "&")
+        var oversized = ["findertools://too-many-items"]
+        for prefix in ["findertools://open?application=\(textEditPath)&", "findertools://choose?"] {
+            let url = try XCTUnwrap(URL(string: prefix + items))
+            XCTAssertEqual(try FinderCommand(url: url).targetURLs.count, 500)
+            oversized.append(prefix + items + "&item=/sample/last.txt")
+        }
+        for rawURL in oversized {
+            let url = try XCTUnwrap(URL(string: rawURL))
+            XCTAssertThrowsError(try FinderCommand(url: url)) { error in
+                XCTAssertEqual(error as? ActionValidationError, .tooManyItems(limit: 500))
+                XCTAssertEqual(error.localizedDescription, "一次最多只能操作 500 个项目。")
+            }
         }
     }
 

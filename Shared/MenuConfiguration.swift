@@ -115,6 +115,12 @@ nonisolated enum FinderToolsBundleIdentifier {
     static let mainApp = "com.wheat.FinderTools"
 }
 
+/// 打开方式的数量上限。菜单弹出后选区仍可能变化，超限时只通知主 App 提示，不传路径。
+nonisolated enum FinderSelectionLimit {
+    static let maximumItemCount = 500
+    static let exceededAction = "too-many-items"
+}
+
 /// 主 App 与扩展之间的通知名（C-06）。两边共用一份，避免字符串在两处维护。
 nonisolated enum MenuNotificationName {
     /// 旧协议：整份配置（设置 + 应用目录含图标）。C-06 之后只在启动 /

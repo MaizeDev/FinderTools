@@ -3,7 +3,7 @@ import Foundation
 /// `findertools://` 解析后的命令。
 ///
 /// 纯类型：不访问 AppKit、不持有状态，便于 `ActionValidator` 做校验和单元测试。
-/// 解析只检查参数格式，文件系统与授权规则由 `ActionValidator` 负责。
+/// 解析检查格式和选区大小，文件系统与授权规则由 `ActionValidator` 负责。
 nonisolated struct FinderCommand: Equatable {
     enum Action: Equatable {
         case create(directory: URL, fileExtension: String)
@@ -21,7 +21,15 @@ nonisolated struct FinderCommand: Equatable {
             throw ActionValidationError.invalidCommand
         }
 
+        if actionName == FinderSelectionLimit.exceededAction {
+            throw ActionValidationError.tooManyItems(limit: ActionValidator.maximumItemCount)
+        }
+
         let query = Dictionary(grouping: components.queryItems ?? [], by: \.name)
+        // 旧扩展仍会发送完整选区，构造应用和选中项的文件 URL 之前先检查数量。
+        if actionName == "open" || actionName == "choose" {
+            try ActionValidator.validateItemCount(query["item"]?.count ?? 0)
+        }
 
         func scalar(_ name: String) throws -> String {
             guard let entries = query[name], entries.count == 1,
