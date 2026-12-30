@@ -40,6 +40,37 @@ final class AppDiscoveryTests: XCTestCase {
         XCTAssertEqual(AppDiscovery.menuOptions(from: options.reversed()).map(\.preferenceID), expected)
     }
 
+    func testRendersIconsOnlyForPreferredInstallationsInMenuOrder() {
+        let other = option(id: "reader", name: "Reader", path: "/Reader.app")
+        let duplicate = option(id: "editor", path: "/A.app", enabled: false)
+        let preferred = option(id: "editor", path: "/Applications/A.app")
+        var paths: [String] = []
+
+        let result = AppDiscovery.menuOptions(from: [other, duplicate, preferred]) { path in
+            paths.append(path)
+            return Data(path.utf8)
+        }
+
+        XCTAssertEqual(paths, [preferred.path, other.path])
+        XCTAssertEqual(result.map(\.path), paths)
+        XCTAssertEqual(result.map(\.menuIconData), paths.map { Data($0.utf8) })
+    }
+
+    func testMissingIconKeepsPreferredCapabilitiesAndFallbackSymbol() {
+        let preferred = ApplicationMenuOption(
+            preferenceID: "editor", name: "Editor", path: "/A.app", fallbackSymbol: "doc.text",
+            supportedExtensions: ["md"], opensDirectories: true, opensAnyFile: true,
+            supportedTypeIdentifiers: ["public.text"], isBundleOpener: true
+        )
+        let duplicate = option(id: "editor", path: "/Other/A.app")
+        let result = AppDiscovery.menuOptions(from: [duplicate, preferred]) { path in
+            XCTAssertEqual(path, preferred.path)
+            return nil
+        }
+
+        XCTAssertEqual(result, [preferred])
+    }
+
     func testScanChecksEachPathOnceAndCollectsAllMatchedExtensions() {
         let accepted = "/Applications/Editor.app"
         let rejected = "/Applications/Background.app"

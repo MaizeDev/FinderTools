@@ -60,8 +60,7 @@ nonisolated struct CuratedApplication: Sendable {
     /// 生成菜单模型。能力字段优先来自 App 自己的 Info.plist，精选标记只做兜底。
     func option(
         atPath path: String,
-        matchedExtensions: Set<String>,
-        menuIconData: Data?
+        matchedExtensions: Set<String>
     ) -> ApplicationMenuOption {
         let capabilities = ApplicationCapabilities.load(atPath: path)
         return ApplicationMenuOption(
@@ -76,8 +75,7 @@ nonisolated struct CuratedApplication: Sendable {
             opensDirectories: opensDirectories || (capabilities?.opensDirectories ?? false),
             opensAnyFile: opensAnyFile,
             supportedTypeIdentifiers: capabilities?.supportedTypeIdentifiers ?? [],
-            isBundleOpener: capabilities?.isBundleOpener ?? false,
-            menuIconData: menuIconData
+            isBundleOpener: capabilities?.isBundleOpener ?? false
         )
     }
 }

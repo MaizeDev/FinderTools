@@ -50,8 +50,7 @@ enum AppDiscovery {
             if let curated = curatedByPath[path] {
                 applicationsByPath[path] = curated.option(
                     atPath: path,
-                    matchedExtensions: matchedExtensions,
-                    menuIconData: cachedMenuIconData(for: path)
+                    matchedExtensions: matchedExtensions
                 )
             } else if let discovered = discoveredApplication(
                 at: URL(fileURLWithPath: path),
@@ -68,13 +67,12 @@ enum AppDiscovery {
             if applicationsByPath[path] == nil {
                 applicationsByPath[path] = installation.curated.option(
                     atPath: path,
-                    matchedExtensions: [],
-                    menuIconData: cachedMenuIconData(for: path)
+                    matchedExtensions: []
                 )
             }
         }
 
-        return menuOptions(from: applicationsByPath.values)
+        return menuOptions(from: applicationsByPath.values, iconDataForPath: cachedMenuIconData(for:))
     }
 
     /// Check bundle eligibility once per standardized installation path per scan.
@@ -103,7 +101,8 @@ enum AppDiscovery {
     /// Keep the existing preference for enabled defaults and shorter paths.
     /// Explicit tie-breaks make duplicate selection and menu order independent of dictionary iteration.
     nonisolated static func menuOptions(
-        from applications: some Sequence<ApplicationMenuOption>
+        from applications: some Sequence<ApplicationMenuOption>,
+        iconDataForPath: (String) -> Data? = { _ in nil }
     ) -> [ApplicationMenuOption] {
         var applicationsByID: [String: ApplicationMenuOption] = [:]
         for application in applications {
@@ -116,7 +115,7 @@ enum AppDiscovery {
             }
         }
 
-        return applicationsByID.values.sorted { left, right in
+        let sorted = applicationsByID.values.sorted { left, right in
             if left.isEnabledByDefault != right.isEnabledByDefault {
                 return left.isEnabledByDefault
             }
@@ -125,6 +124,13 @@ enum AppDiscovery {
                 return nameOrder == .orderedAscending
             }
             return left.preferenceID < right.preferenceID
+        }
+
+        // Render only the preferred installation. Drain temporary AppKit objects
+        // after each icon rather than retaining them for the entire scan.
+        return sorted.map { application in
+            let data = application.menuIconData ?? autoreleasepool { iconDataForPath(application.path) }
+            return application.withMenuIconData(data)
         }
     }
 
@@ -162,8 +168,7 @@ enum AppDiscovery {
             supportedExtensions: matchedExtensions.sorted(),
             opensDirectories: capabilities.opensDirectories,
             supportedTypeIdentifiers: capabilities.supportedTypeIdentifiers,
-            isBundleOpener: capabilities.isBundleOpener,
-            menuIconData: cachedMenuIconData(for: url.path)
+            isBundleOpener: capabilities.isBundleOpener
         )
     }
 

@@ -20,7 +20,13 @@ nonisolated struct ApplicationMenuOption: Identifiable, Codable, Equatable, Send
     let supportedTypeIdentifiers: [String]
     /// C-03：App 声明了包（package）类型的文档，可打开 `.app` / `.rtfd` 等包。
     let isBundleOpener: Bool
-    let menuIconData: Data?
+    private(set) var menuIconData: Data?
+
+    func withMenuIconData(_ data: Data?) -> Self {
+        var copy = self
+        copy.menuIconData = data
+        return copy
+    }
 
     /// Config sync compares encoded snapshots byte-for-byte. Stable key order keeps
     /// an unchanged catalog from looking new after a refresh or process restart.
