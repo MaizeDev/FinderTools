@@ -150,58 +150,34 @@ final class FolderAccessManager {
     /// - 只在新键不存在时迁移一次；新键一旦存在就绝不回头读旧键，
     ///   否则用户已移除的文件夹会被旧数据迁回来。
     /// - 解析失败的记录原样保留；只有成功得到新书签数据（或成功解析出路径）时才写回。
-    func refreshAuthorizations() {
-        let pathsBeforeRefresh = authorizedFolderPaths
-        var records = store.storedRecords()
-        var changed = store.needsMigration
-
-        for index in records.indices {
-            guard let resolution = store.resolve(records[index].bookmarkData) else {
-                // 暂时解析失败（外置硬盘未挂载、文件夹被改名等）：原样保留，不自作删除。
-                logger.notice("A saved folder authorization is currently unavailable")
-                continue
-            }
-
-            let normalizedURL = resolution.url
-
-            if records[index].lastKnownPath != normalizedURL.path {
-                records[index].lastKnownPath = normalizedURL.path
-                changed = true
-            }
-
-            guard resolution.isStale else { continue }
-
-            // 重建过期书签前先取得安全作用域访问权限，重建后（即使失败）再释放。
-            let didStartAccess = normalizedURL.startAccessingSecurityScopedResource()
-            defer {
-                if didStartAccess {
-                    normalizedURL.stopAccessingSecurityScopedResource()
-                }
-            }
-
-            do {
-                let refreshedData = try normalizedURL.bookmarkData(
-                    options: .withSecurityScope,
-                    includingResourceValuesForKeys: nil,
-                    relativeTo: nil
-                )
-                records[index].bookmarkData = refreshedData
-                changed = true
-                logger.notice("Rebuilt a stale folder authorization")
-            } catch {
-                // 重建失败：保留原来的书签数据，绝不删除。
-                logger.error("Could not rebuild a stale folder authorization, keeping stored data: \(error.localizedDescription, privacy: .private)")
-            }
-        }
-
-        if changed {
-            store.persist(records)
-        }
-
-        // 第 19 步：扩展不再用授权路径限制菜单；授权变化时仍广播设置段，
-        // 让旧扩展进程与回滚版本继续收到最新的授权列表。
-        if authorizedFolderPaths != pathsBeforeRefresh {
+    func refreshAuthorizations() -> [AuthorizedFolder] {
+        let result = store.refreshRecords(rebuild: rebuildBookmark)
+        // 仅有效路径列表发生变化时，才为旧扩展进程与回滚版本广播设置段。
+        if result.pathsChanged {
             FinderMenuPreferences.notifyExtension()
+        }
+        return result.folders
+    }
+
+    private func rebuildBookmark(for url: URL) -> Data? {
+        let didStartAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didStartAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        do {
+            let data = try url.bookmarkData(
+                options: .withSecurityScope,
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+            logger.notice("Rebuilt a stale folder authorization")
+            return data
+        } catch {
+            logger.error("Could not rebuild a stale folder authorization, keeping stored data: \(error.localizedDescription, privacy: .private)")
+            return nil
         }
     }
 }

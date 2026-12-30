@@ -31,8 +31,13 @@ struct FolderAuthorizationStore {
     /// 读取完整记录（只读）。
     /// 新键存在时只认新键；不存在时在内存里把旧格式转换成记录，写入由调用方决定。
     func storedRecords() -> [StoredFolderAuthorization] {
+        readRecords(resolvingLegacyPaths: true)
+    }
+
+    // 展示和刷新本身就要解析书签，读取旧格式时不必提前为它们解析路径。
+    private func readRecords(resolvingLegacyPaths: Bool) -> [StoredFolderAuthorization] {
         guard let value = defaults.object(forKey: entriesKey) else {
-            return legacyRecords()
+            return legacyRecords(resolvingPaths: resolvingLegacyPaths)
         }
 
         // 新键已存在，即使类型错误或无法解码，也不能恢复用户可能已移除的旧授权。
@@ -51,21 +56,67 @@ struct FolderAuthorizationStore {
     /// 解析全部记录并构造展示模型（只读）。
     /// 解析失败的记录以 `isAvailable == false` 返回，绝不丢弃。
     func resolvedRecords() -> [AuthorizedFolder] {
-        storedRecords().map { record in
-            if let resolution = resolve(record.bookmarkData) {
-                return AuthorizedFolder(
-                    id: record.id,
-                    url: resolution.url,
-                    isAvailable: true
-                )
-            }
-
-            let fallbackURL = record.lastKnownPath.isEmpty ? nil : URL(fileURLWithPath: record.lastKnownPath)
-            return AuthorizedFolder(id: record.id, url: fallbackURL, isAvailable: false)
+        readRecords(resolvingLegacyPaths: false).map { record in
+            folder(for: record, resolution: Self.resolve(record.bookmarkData))
         }
     }
 
-    func resolve(_ bookmarkData: Data) -> BookmarkResolution? {
+    private func folder(for record: StoredFolderAuthorization, resolution: BookmarkResolution?) -> AuthorizedFolder {
+        if let resolution {
+            return AuthorizedFolder(id: record.id, url: resolution.url, isAvailable: true)
+        }
+        let fallbackURL = record.lastKnownPath.isEmpty ? nil : URL(fileURLWithPath: record.lastKnownPath)
+        return AuthorizedFolder(id: record.id, url: fallbackURL, isAvailable: false)
+    }
+
+    /// 每次刷新重新解析。展示、路径更新与过期判断共用本次结果，重建后只复查新书签。
+    func refreshRecords(
+        resolve: @MainActor (Data) -> BookmarkResolution? = Self.resolve,
+        rebuild: @MainActor (URL) -> Data?
+    ) -> (folders: [AuthorizedFolder], pathsChanged: Bool) {
+        var records = readRecords(resolvingLegacyPaths: false)
+        var changed = needsMigration
+        var folders: [AuthorizedFolder] = []
+        var pathsBeforeRebuild: [String] = []
+        var pathsAfterRebuild: [String] = []
+
+        for index in records.indices {
+            let record = records[index]
+            guard let resolution = resolve(record.bookmarkData) else {
+                logger.notice("A saved folder authorization is currently unavailable")
+                folders.append(folder(for: record, resolution: nil))
+                continue
+            }
+
+            if record.lastKnownPath != resolution.url.path {
+                records[index].lastKnownPath = resolution.url.path
+                changed = true
+            }
+
+            guard resolution.isStale, let data = rebuild(resolution.url), data != record.bookmarkData else {
+                folders.append(folder(for: record, resolution: resolution))
+                continue
+            }
+
+            records[index].bookmarkData = data
+            changed = true
+            let refreshed = folder(for: records[index], resolution: resolve(data))
+            folders.append(refreshed)
+
+            // 未重建的条目前后有效路径相同。只需比较重建部分，仍保留排序和重复路径语义。
+            pathsBeforeRebuild.append(resolution.url.path(percentEncoded: false))
+            if let url = refreshed.url {
+                pathsAfterRebuild.append(url.path(percentEncoded: false))
+            }
+        }
+
+        if changed {
+            persist(records)
+        }
+        return (folders, pathsBeforeRebuild.sorted() != pathsAfterRebuild.sorted())
+    }
+
+    private static func resolve(_ bookmarkData: Data) -> BookmarkResolution? {
         var isStale = false
         guard let url = try? URL(
             resolvingBookmarkData: bookmarkData,
@@ -79,7 +130,7 @@ struct FolderAuthorizationStore {
     }
 
     func resolvedPath(of bookmarkData: Data) -> String? {
-        resolve(bookmarkData)?.url.path
+        Self.resolve(bookmarkData)?.url.path
     }
 
     /// 唯一的写入点。旧键保持不动，方便回退。
@@ -93,7 +144,7 @@ struct FolderAuthorizationStore {
     }
 
     /// 旧格式（`[Data]` 数组或更旧的单条 `Data`）只在内存中转换成新记录。
-    private func legacyRecords() -> [StoredFolderAuthorization] {
+    private func legacyRecords(resolvingPaths: Bool) -> [StoredFolderAuthorization] {
         let legacyData: [Data]
         if let bookmarks = defaults.array(forKey: legacyBookmarksKey) as? [Data] {
             legacyData = bookmarks
@@ -107,7 +158,7 @@ struct FolderAuthorizationStore {
             StoredFolderAuthorization(
                 id: UUID(),
                 bookmarkData: data,
-                lastKnownPath: resolvedPath(of: data) ?? ""
+                lastKnownPath: resolvingPaths ? (resolvedPath(of: data) ?? "") : ""
             )
         }
     }

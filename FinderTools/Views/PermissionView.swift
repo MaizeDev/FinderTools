@@ -134,9 +134,8 @@ struct PermissionView: View {
     /// 只有这里会触发迁移/重建书签（会写 UserDefaults）；读取本身不写盘。
     /// 调用时机：页面出现（`.task`）、点“刷新状态”、添加或移除授权之后。
     private func refreshState() {
-        FolderAccessManager.shared.refreshAuthorizations()
+        authorizedFolders = FolderAccessManager.shared.refreshAuthorizations()
         isEnabled = FIFinderSyncController.isExtensionEnabled
-        authorizedFolders = FolderAccessManager.shared.authorizedFolders
     }
 }
 
