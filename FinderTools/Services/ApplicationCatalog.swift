@@ -13,7 +13,8 @@ final class ApplicationCatalog {
     /// 回到前台时的自动刷新窗口：距上次刷新超过 5 分钟才刷新（C-07）。
     static let refreshInterval: TimeInterval = 300
 
-    private(set) var applications: [ApplicationMenuOption]
+    private var snapshot: FinderMenuPreferences.CatalogCache
+    var applications: [ApplicationMenuOption] { snapshot.applications }
     private(set) var isRefreshing = false
     private(set) var lastRefreshDate: Date?
 
@@ -21,12 +22,12 @@ final class ApplicationCatalog {
     private var activationObserver: NSObjectProtocol?
 
     /// D-04：解码后的菜单图标缓存。`OpenWithView` 每次渲染每一行都会取图标，
-    /// 缓存后不再重复 `NSImage(data:)` 解码 PNG；目录刷新时整体清空。
+    /// 缓存后不再重复 `NSImage(data:)` 解码 PNG；目录变化时整体清空。
     /// 不参与 Observation，避免在 view body 里惰性写入缓存时触发额外的刷新。
     @ObservationIgnored private var iconCache: [String: NSImage] = [:]
 
     private init() {
-        applications = FinderMenuPreferences.installedApplications
+        snapshot = FinderMenuPreferences.installedCatalog
         lastRefreshDate = FinderMenuPreferences.applicationCatalogRefreshDate
     }
 
@@ -46,15 +47,18 @@ final class ApplicationCatalog {
         isRefreshing = true
 
         Task {
-            let refreshedApplications = await Task.detached(priority: .userInitiated) {
-                AppDiscovery.allApplications()
+            let refreshed = await Task.detached(priority: .userInitiated) {
+                FinderMenuPreferences.CatalogCache(discovered: AppDiscovery.allApplications())
             }.value
 
-            applications = refreshedApplications
+            // 偏好可能被外部改写，界面只和自己展示的快照比较；持久化单独判断。
+            if !snapshot.matches(refreshed) {
+                snapshot = refreshed
+                iconCache.removeAll()
+            }
             lastRefreshDate = Date()
-            iconCache.removeAll()
             isRefreshing = false
-            FinderMenuPreferences.updateApplications(refreshedApplications)
+            FinderMenuPreferences.updateApplications(snapshot)
 
             if pendingRefresh {
                 pendingRefresh = false
@@ -65,6 +69,8 @@ final class ApplicationCatalog {
 
     /// D-04：取缓存中的图标；首次访问时解码并缓存。必须在主线程调用。
     func icon(for application: ApplicationMenuOption) -> NSImage {
+        // 缺少 PNG 时图标可能来自磁盘，不能只凭相同的目录快照复用。
+        guard application.menuIconData != nil else { return application.icon }
         if let cachedIcon = iconCache[application.preferenceID] {
             return cachedIcon
         }

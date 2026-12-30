@@ -53,27 +53,28 @@ enum FinderMenuPreferences {
         scheduleBroadcast(settingsChanged: true, catalogData: nil)
     }
 
-    static func updateApplications(_ applications: [ApplicationMenuOption]) {
-        guard let data = try? ApplicationMenuOption.encodeCatalog(applications) else { return }
+    static func updateApplications(_ snapshot: CatalogCache) {
+        guard let data = snapshot.encodedData else { return }
         store.set(Date(), forKey: applicationCatalogRefreshDateKey)
 
         // 目录没有变化就不重写大负载、不广播；刷新时间始终更新。有变化时两段一起发，
         // 直接复用刚编码好的目录 JSON，避免第二次编码（C-06）。
         let catalogChanged = data != store.data(forKey: applicationCatalogKey)
-        catalogCache.remember(applications, encodedAs: data)
+        catalogCache = snapshot
         guard catalogChanged else { return }
         store.set(data, forKey: applicationCatalogKey)
         scheduleBroadcast(settingsChanged: true, catalogData: data)
     }
 
-    static var installedApplications: [ApplicationMenuOption] {
-        storedApplications
+    static var installedCatalog: CatalogCache {
+        _ = catalogCache.read(store.data(forKey: applicationCatalogKey))
+        return catalogCache
     }
 
     /// 已启用的“打开方式”应用，是 `findertools://open` 校验时“已启用应用目录”的单一来源。
     /// `choose` 流程从 `NSOpenPanel` 选 App，不受这份名单限制。
     static var enabledApplications: [ApplicationMenuOption] {
-        let applications = storedApplications
+        let applications = installedCatalog.applications
         let applicationSettings = settings(
             group: "application",
             defaults: applications.map { ($0.preferenceID, $0.isEnabledByDefault) }
@@ -91,7 +92,7 @@ enum FinderMenuPreferences {
     /// 它靠这份设置判断每个 App 是否显示；缺项会被 `applicationSetting(for:)`
     /// 当成“旧配置没有这一项”回退到默认值，导致已关闭的精选 App 又冒出来。
     private static var settingsConfiguration: MenuConfiguration {
-        let applications = storedApplications
+        let applications = installedCatalog.applications
         let applicationSettings = settings(
             group: "application",
             defaults: applications.map { ($0.preferenceID, $0.isEnabledByDefault) }
@@ -108,14 +109,22 @@ enum FinderMenuPreferences {
         )
     }
 
-    private static var storedApplications: [ApplicationMenuOption] {
-        catalogCache.read(store.data(forKey: applicationCatalogKey))
-    }
-
-    /// 只保留一份解码后的目录；仍以当前 UserDefaults 数据为准，而不是以进程缓存为准。
+    /// 将目录和对应的 JSON 保存在同一份值快照中；读取偏好不会改动界面正在显示的快照。
     nonisolated struct CatalogCache {
-        private var encodedData: Data?
-        private var decodedApplications: [ApplicationMenuOption] = []
+        private(set) var encodedData: Data?
+        private(set) var applications: [ApplicationMenuOption] = []
+
+        init() {}
+
+        init(discovered applications: [ApplicationMenuOption]) {
+            self.applications = applications
+            encodedData = try? ApplicationMenuOption.encodeCatalog(applications)
+        }
+
+        func matches(_ other: Self) -> Bool {
+            // 编码失败时不能认定两次扫描相同，仍需展示新结果。
+            encodedData != nil && encodedData == other.encodedData
+        }
 
         mutating func read(
             _ data: Data?,
@@ -124,15 +133,10 @@ enum FinderMenuPreferences {
             }
         ) -> [ApplicationMenuOption] {
             if encodedData != data {
-                decodedApplications = data.flatMap { try? decode($0) } ?? []
+                applications = data.flatMap { try? decode($0) } ?? []
                 encodedData = data
             }
-            return decodedApplications
-        }
-
-        mutating func remember(_ applications: [ApplicationMenuOption], encodedAs data: Data) {
-            encodedData = data
-            decodedApplications = applications
+            return applications
         }
     }
 

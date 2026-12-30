@@ -182,14 +182,34 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertEqual(decodeCount, 1)
     }
 
+    func testCatalogSnapshotMatchesDisplayedContentIndependentlyOfPreferenceReads() throws {
+        func option(path: String = "/A.app", opensDirectories: Bool = false, icon: UInt8 = 1) -> ApplicationMenuOption {
+            ApplicationMenuOption(
+                preferenceID: "same", name: "A", path: path, fallbackSymbol: "doc",
+                opensDirectories: opensDirectories, menuIconData: Data([icon])
+            )
+        }
+
+        var preferences = FinderMenuPreferences.CatalogCache()
+        _ = preferences.read(try ApplicationMenuOption.encodeCatalog([option()]))
+        let displayed = preferences
+        _ = preferences.read(try ApplicationMenuOption.encodeCatalog([option(icon: 2)]))
+
+        XCTAssertTrue(displayed.matches(.init(discovered: [option()])))
+        XCTAssertTrue(preferences.matches(.init(discovered: [option(icon: 2)])))
+        XCTAssertFalse(displayed.matches(preferences))
+        XCTAssertFalse(displayed.matches(.init(discovered: [option(path: "/B.app")])))
+        XCTAssertFalse(displayed.matches(.init(discovered: [option(opensDirectories: true)])))
+        XCTAssertFalse(displayed.matches(.init(discovered: [])))
+    }
+
     func testCatalogCacheFollowsChangedBytesAndDoesNotReuseStaleApps() throws {
-        var cache = FinderMenuPreferences.CatalogCache()
         let first = [application]
         let second = [try XCTUnwrap(ApplicationMenuOption.defaults.first)]
         let firstData = try ApplicationMenuOption.encodeCatalog(first)
         let secondData = try ApplicationMenuOption.encodeCatalog(second)
 
-        cache.remember(first, encodedAs: firstData)
+        var cache = FinderMenuPreferences.CatalogCache(discovered: first)
         XCTAssertEqual(cache.read(firstData) { _ in
             XCTFail("A catalog just written by this process does not need decoding")
             return []
