@@ -14,6 +14,9 @@ struct OpenWithView: View {
 
     var body: some View {
         PageContainer {
+            let applications = filteredApplications
+            let applicationCount = applications.count
+
             VStack(alignment: .leading, spacing: 24) {
                 HStack(alignment: .top, spacing: 20) {
                     PageHeader(
@@ -39,14 +42,14 @@ struct OpenWithView: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        Text("已找到 \(catalog.applications.count) 个")
+                        Text("已找到 \(applicationCount) 个")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 SettingsCard {
-                    if filteredApplications.isEmpty {
+                    if applications.isEmpty {
                         SettingsRow {
                             ContentUnavailableView(
                                 searchText.isEmpty ? "没有找到软件" : "没有匹配的软件",
@@ -58,10 +61,10 @@ struct OpenWithView: View {
                             EmptyView()
                         }
                     } else {
-                        ForEach(Array(filteredApplications.enumerated()), id: \.element.id) { index, application in
+                        ForEach(Array(applications.enumerated()), id: \.element.id) { index, application in
                             applicationRow(application)
 
-                            if index < filteredApplications.count - 1 {
+                            if index < applicationCount - 1 {
                                 Divider().padding(.leading, 60)
                             }
                         }
