@@ -9,6 +9,7 @@ run_dir="$(mktemp -d "$ARTIFACT_ROOT/run.XXXXXXXX")"
 # Exercise the production menu builder with a stand-in for its action target.
 xcrun swiftc -module-cache-path "$ARTIFACT_ROOT/ModuleCache" \
     "$ROOT_DIR/script/tests/new-file-menu/main.swift" \
+    "$ROOT_DIR/script/tests/new-file-menu/OpenWithMenuTests.swift" \
     "$ROOT_DIR/FinderToolsExtension/MenuBuilder.swift" \
     "$ROOT_DIR/Shared/ApplicationMenuOption.swift" \
     "$ROOT_DIR/Shared/ApplicationMenuTags.swift" \
@@ -17,4 +18,4 @@ xcrun swiftc -module-cache-path "$ARTIFACT_ROOT/ModuleCache" \
     "$ROOT_DIR/Shared/SelectionMatcher.swift" \
     -o "$run_dir/test-new-file-menu"
 "$run_dir/test-new-file-menu" 2>&1 | tee "$run_dir/test.log"
-printf 'New-file menu test log: %s\n' "$run_dir/test.log"
+printf 'New-file and Open With menu test log: %s\n' "$run_dir/test.log"

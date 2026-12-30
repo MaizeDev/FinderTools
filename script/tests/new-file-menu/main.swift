@@ -56,3 +56,5 @@ let disabled = builder(Dictionary(uniqueKeysWithValues: NewFileType.allCases.map
     ($0.preferenceID, MenuItemSetting(isEnabled: false, placement: .submenu))
 })).makeCreateMenu(targetedURL: folder, target: finder)!
 expect(disabled.items.map(\.title) == ["在终端中打开"], "a disabled file catalog still shows the terminal action")
+
+checkOpenWithMenu(target: finder)
