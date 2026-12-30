@@ -60,8 +60,27 @@ nonisolated struct SelectionMatcher: Sendable {
         guard !allApplications.isEmpty else { return [] }
 
         var matchingIDs: Set<String>?
+        var matchedExtensions = Set<String>()
         for item in items {
-            let itemIDs = Set(applications(for: resolveItem(item)).map(\.preferenceID))
+            let selection = resolveItem(item)
+            let candidates: [ApplicationMenuOption]
+            if selection.isDirectory {
+                candidates = selection.isPackage ? packageApplications(for: selection) : directoryApplications
+            } else {
+                let fileExtension = selection.filenameExtension
+                if fileExtension.isEmpty {
+                    // 无扩展名的文件（Makefile、Dockerfile 等）只给编辑器类 App。
+                    candidates = allApplications.filter(\.opensAnyFile)
+                } else if let snapshot = applicationsByExtension[fileExtension], !snapshot.isEmpty {
+                    // 同一快照重复求交不会改变结果。目录、包和按内容类型兜底的文件仍逐项匹配。
+                    if items.count > 1, !matchedExtensions.insert(fileExtension).inserted { continue }
+                    candidates = snapshot
+                } else {
+                    candidates = fallbackApplications(for: selection)
+                }
+            }
+
+            let itemIDs = Set(candidates.map(\.preferenceID))
             matchingIDs = matchingIDs.map { $0.intersection(itemIDs) } ?? itemIDs
             if matchingIDs?.isEmpty == true { return [] }
         }
@@ -71,24 +90,6 @@ nonisolated struct SelectionMatcher: Sendable {
     }
 
     // MARK: - 单个选中项
-
-    private func applications(for item: SelectionItem) -> [ApplicationMenuOption] {
-        if item.isDirectory {
-            return item.isPackage ? packageApplications(for: item) : directoryApplications
-        }
-
-        let fileExtension = item.filenameExtension
-        if !fileExtension.isEmpty {
-            // 有扩展名：先按扩展名快照；快照为空（.tsx、.go、.sh 等）才走兜底。
-            if let snapshot = applicationsByExtension[fileExtension], !snapshot.isEmpty {
-                return snapshot
-            }
-            return fallbackApplications(for: item)
-        }
-
-        // 无扩展名的文件（Makefile、Dockerfile、.gitignore）：只给编辑器类 App。
-        return allApplications.filter(\.opensAnyFile)
-    }
 
     /// 快照里没有这个扩展名时的兜底：符合声明 UTType 的 App，加上能打开任意文件的编辑器。
     private func fallbackApplications(for item: SelectionItem) -> [ApplicationMenuOption] {

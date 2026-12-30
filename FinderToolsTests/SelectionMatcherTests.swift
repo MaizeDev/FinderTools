@@ -195,6 +195,37 @@ final class SelectionMatcherTests: XCTestCase {
 
     // MARK: - 多选取交集
 
+    func testRepeatedSnapshotsPreserveIntersectionAndReadEveryItem() {
+        let catalog = [
+            Self.application(id: "z", supportedExtensions: ["txt", "md"]),
+            Self.application(id: "txtOnly", supportedExtensions: ["txt"]),
+            Self.application(id: "a", supportedExtensions: ["txt", "md"])
+        ]
+        let items = [file("/tmp/a.txt"), file("/tmp/b.md"), file("/tmp/c.TXT")]
+        var visited: [URL] = []
+        let result = makeMatcher(catalog).applications(for: items.map(\.url)) { url in
+            visited.append(url)
+            return items[visited.count - 1]
+        }
+
+        XCTAssertEqual(visited, items.map(\.url))
+        XCTAssertEqual(result.map(\.preferenceID), ["z", "a"])
+    }
+
+    func testMatchingExtensionDoesNotSkipDirectoriesOrPackages() {
+        let first = file("/tmp/a.txt")
+        XCTAssertTrue(matcher.applications(for: [first, directory("/tmp/b.txt")]).isEmpty)
+        XCTAssertTrue(matcher.applications(for: [first, package("/tmp/c.txt", contentType: "com.apple.rtfd")]).isEmpty)
+    }
+
+    func testRepeatedUnknownExtensionStillChecksEachContentType() {
+        let result = matcher.applications(for: [
+            file("/tmp/a.custom", contentType: "public.shell-script"),
+            file("/tmp/b.custom", contentType: "public.json")
+        ])
+        XCTAssertEqual(identifiers(result), editorIDs)
+    }
+
     func testMixedFileTypesReturnIntersection() {
         let result = matcher.applications(for: [
             file("/tmp/Component.tsx", contentType: "com.microsoft.typescript"),
