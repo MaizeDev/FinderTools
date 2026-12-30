@@ -28,8 +28,8 @@ nonisolated struct MenuItemSetting: Codable, Equatable, Sendable {
     }
 }
 
-/// 主 App 广播给扩展的整份菜单配置。JSON 键 `newFiles` / `applications` /
-/// `applicationOptions` 不能改。
+/// 主 App 用此类型发送设置段，扩展合并应用目录后得到整份菜单配置。
+/// JSON 键 `newFiles` / `applications` / `applicationOptions` 不能改。
 nonisolated struct MenuConfiguration: Codable, Sendable {
     let newFiles: [String: MenuItemSetting]
     let applications: [String: MenuItemSetting]
@@ -123,23 +123,25 @@ nonisolated enum FinderSelectionLimit {
 
 /// 主 App 与扩展之间的通知名（C-06）。两边共用一份，避免字符串在两处维护。
 nonisolated enum MenuNotificationName {
-    /// 旧协议：整份配置（设置 + 应用目录含图标）。C-06 之后只在启动 /
-    /// syncRequest 时补发一次，用来兼容升级前已运行的旧扩展进程和回滚。
+    /// 旧协议：扩展仍接收并拆分旧版主 App 发来的整份配置。当前主 App 不再发送此通知。
     static let legacyConfiguration = Notification.Name(
         "com.wheat.FinderTools.menuPreferencesDidChange"
     )
 
-    /// 设置段：`newFiles` / `applications`，不含图标。开关变更只发这一条。
+    /// 设置段：`newFiles` / `applications`，不含图标。单独更改菜单开关或位置时只发设置段。
+    /// 为兼容旧版保留 `authorizedFolderPaths`；刷新授权时，仅有效路径列表变化才触发设置通知。
     static let settings = Notification.Name(
         "com.wheat.FinderTools.menuSettingsDidChange"
     )
 
-    /// 应用目录段：已启用 App 的完整列表（含 36px PNG 图标）。只在目录刷新后发。
+    /// 应用目录段：扫描得到的完整目录（含可用的 36px PNG 图标），由扩展按设置筛选启用项。
+    /// 扫描结果有变化时，主 App 发送设置段和目录段。
     static let applicationCatalog = Notification.Name(
         "com.wheat.FinderTools.applicationCatalogDidChange"
     )
 
-    /// 扩展启动时请求主 App 重发配置。
+    /// 扩展启动时发出同步请求。主 App 启动或收到请求时立即发送设置段，
+    /// 若有缓存的应用目录，再单独发送目录段。
     static let syncRequest = Notification.Name(
         "com.wheat.FinderTools.menuPreferencesSyncRequest"
     )

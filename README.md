@@ -80,7 +80,9 @@ If you are looking for a Finder context menu manager, a tool for creating files 
 
 FinderTools can execute actions only inside authorized folders and their subfolders. The context menu itself stays visible everywhere while FinderTools is running, and asking for permission when needed is the default flow.
 
-If the menu or an authorization does not update immediately, reopen a Finder window or click “Refresh Status” in FinderTools.
+FinderTools automatically syncs changes to your menu settings with the Finder extension. If the menu does not update right away, try reopening a Finder window.
+
+On the “Extension Permissions” page, click “Refresh Status” to check whether the Finder extension is enabled and your authorized folders are available. This button does not force a menu sync.
 
 ## Folder Permissions and Privacy
 
