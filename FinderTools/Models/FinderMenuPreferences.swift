@@ -92,21 +92,36 @@ enum FinderMenuPreferences {
     /// 它靠这份设置判断每个 App 是否显示；缺项会被 `applicationSetting(for:)`
     /// 当成“旧配置没有这一项”回退到默认值，导致已关闭的精选 App 又冒出来。
     private static var settingsConfiguration: MenuConfiguration {
-        let applications = installedCatalog.applications
-        let applicationSettings = settings(
-            group: "application",
-            defaults: applications.map { ($0.preferenceID, $0.isEnabledByDefault) }
-                + [("other", true)]
-        )
-
-        return MenuConfiguration(
+        MenuConfiguration(
             newFiles: settings(group: "newFile", defaults: newFileDefaults),
-            applications: applicationSettings,
+            applications: applicationSettingsForSync(installedCatalog.applications, store: store),
             applicationOptions: nil,
             // 第 19 步：扩展不再用授权路径限制菜单；仍随设置段发送，
             // 让升级期间还在运行的旧扩展进程与回滚版本继续工作（新扩展会忽略它）。
             authorizedFolderPaths: FolderAccessManager.shared.authorizedFolderPaths
         )
+    }
+
+    static func applicationSettingsForSync(
+        _ applications: [ApplicationMenuOption],
+        store: UserDefaults
+    ) -> [String: MenuItemSetting] {
+        var result = settings(
+            group: "application",
+            defaults: applications.map { ($0.preferenceID, $0.isEnabledByDefault) } + [("other", true)],
+            store: store
+        )
+
+        // 设置可能先于目录到达，扩展还在使用旧目录或兜底列表。即使本轮没扫到，
+        // 也要保留用户明确关闭的默认项；不把它们加入实际可打开的应用目录。
+        let missing = ApplicationMenuOption.defaults
+            .filter { result[$0.preferenceID] == nil }
+            .map { ($0.preferenceID, $0.isEnabledByDefault) }
+        let fallbacks = settings(group: "application", defaults: missing, store: store)
+        for (id, setting) in fallbacks where !setting.isEnabled {
+            result[id] = setting
+        }
+        return result
     }
 
     /// 将目录和对应的 JSON 保存在同一份值快照中；读取偏好不会改动界面正在显示的快照。
@@ -142,7 +157,8 @@ enum FinderMenuPreferences {
 
     private static func settings(
         group: String,
-        defaults: [(id: String, isEnabled: Bool)]
+        defaults: [(id: String, isEnabled: Bool)],
+        store: UserDefaults = FinderMenuPreferences.store
     ) -> [String: MenuItemSetting] {
         // D-08：同一 id 出现多次时保留第一个，避免 `uniqueKeysWithValues` 崩溃。
         // 设置值只由 id 决定，重复项的取值本来也相同。

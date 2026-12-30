@@ -155,6 +155,23 @@ final class MenuConfigurationSplitTests: XCTestCase {
         XCTAssertEqual(configuration.applicationSetting(for: "other").placement, .submenu)
     }
 
+    @MainActor
+    func testSyncKeepsDisabledFallbackWhenMissingFromHostCatalog() async throws {
+        let store = try XCTUnwrap(UserDefaults(suiteName: "com.wheat.FinderToolsTests.menu.\(UUID().uuidString)"))
+        store.set(false, forKey: "menu.application.vscode.enabled")
+        store.set("primary", forKey: "menu.application.vscode.placement")
+        let settings = FinderMenuPreferences.applicationSettingsForSync([], store: store)
+        let configuration = MenuConfiguration(newFiles: [:], applications: settings, applicationOptions: nil)
+
+        XCTAssertEqual(Set(settings.keys), ["vscode", "other"])
+        XCTAssertFalse(configuration.applicationSetting(for: application.id).isEnabled)
+        let withCatalog = configuration.merging(applicationOptions: [application])
+        XCTAssertEqual(
+            withCatalog.applicationSetting(for: application.id),
+            MenuItemSetting(isEnabled: false, placement: .primary)
+        )
+    }
+
     func testCatalogEncodingUsesStableKeysWithoutReorderingApplications() throws {
         let catalog = [application, try XCTUnwrap(ApplicationMenuOption.defaults.first)]
 
