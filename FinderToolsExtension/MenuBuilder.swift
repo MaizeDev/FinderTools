@@ -8,10 +8,10 @@ final class MenuBuilder {
     private let primaryTypes: [NewFileType]
     private let submenuTypes: [NewFileType]
     private let selectionMatcher: SelectionMatcher
-    let applicationTags: ApplicationMenuTags
+    private let applicationTags: ApplicationMenuTags
     private let cachedMenuIcons: [String: NSImage]
 
-    init(configuration: MenuConfiguration, previousTags: ApplicationMenuTags = ApplicationMenuTags()) {
+    init(configuration: MenuConfiguration, previous: MenuBuilder? = nil) {
         self.configuration = configuration
 
         var primaryTypes: [NewFileType] = []
@@ -29,13 +29,23 @@ final class MenuBuilder {
         self.primaryTypes = primaryTypes
         self.submenuTypes = submenuTypes
 
+        // 仅新建类型等设置变化时，复用打开方式快照，不保留旧 builder 或菜单项。
+        if let previous,
+           configuration.applications == previous.configuration.applications,
+           configuration.applicationOptions == previous.configuration.applicationOptions {
+            selectionMatcher = previous.selectionMatcher
+            applicationTags = previous.applicationTags
+            cachedMenuIcons = previous.cachedMenuIcons
+            return
+        }
+
         let enabledApplications = (configuration.applicationOptions ?? ApplicationMenuOption.defaults)
             .filter {
                 configuration.applicationSetting(for: $0.preferenceID).isEnabled
             }
 
         var applicationsByExtension: [String: [ApplicationMenuOption]] = [:]
-        var tags = previousTags
+        var tags = previous?.applicationTags ?? ApplicationMenuTags()
         tags.update(paths: enabledApplications.map(\.path))
         var icons: [String: NSImage] = [:]
 

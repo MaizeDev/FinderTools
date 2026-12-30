@@ -124,7 +124,7 @@ final class FinderSync: FIFinderSync {
     private func rebuildMenu() {
         menuBuilder = MenuBuilder(
             configuration: configurationStore.mergedConfiguration,
-            previousTags: menuBuilder.applicationTags
+            previous: menuBuilder
         )
     }
 

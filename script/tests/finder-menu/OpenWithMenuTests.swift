@@ -57,7 +57,7 @@ func checkOpenWithMenu(target: FinderSync) {
     let updated = MenuBuilder(configuration: MenuConfiguration(
         newFiles: [:], applications: ["Replacement": .defaults, "Editor": primary, "other": primary],
         applicationOptions: [editor, replacement]
-    ), previousTags: builder.applicationTags)
+    ), previous: builder)
     let refreshed = updated.makeOpenWithMenu(selectedURLs: [file], target: target)!.items
     expect(refreshed.map(\.title) == ["使用Editor打开", "选择其他软件打开…", "使用软件打开"]
            && isChooseOther(refreshed[1]), "primary chooser sits after apps and before the submenu")
@@ -100,6 +100,8 @@ func checkOpenWithMenu(target: FinderSync) {
     expect(none.makeOpenWithMenu(selectedURLs: oversized, target: target) == nil,
            "disabling both catalog apps and the chooser also hides the limit hint")
 
+    checkMenuRebuilds(target: target, file: file)
+
     // The selection may grow between displaying the menu and clicking an action.
     let paths = (0..<500).map { URL(fileURLWithPath: "/sample/中文 & #\($0).txt", isDirectory: false) }
     for application in [editor.path, nil] {
@@ -114,4 +116,66 @@ func checkOpenWithMenu(target: FinderSync) {
         expect(feedback?.absoluteString == "findertools://too-many-items",
                "\(action) sends only path-free feedback at 501 items")
     }
+}
+
+private func checkMenuRebuilds(target: FinderSync, file: URL) {
+    let primary = MenuItemSetting(isEnabled: true, placement: .primary)
+    let disabled = MenuItemSetting(isEnabled: false, placement: .submenu)
+    func viewer(red: Int, blue: Int, opensDirectories: Bool = false) -> ApplicationMenuOption {
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1, pixelsHigh: 1,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        var pixel = [red, 0, blue, 255]
+        bitmap.setPixel(&pixel, atX: 0, y: 0)
+        return ApplicationMenuOption(preferenceID: "Viewer", name: "Viewer", path: "/sample/Viewer.app",
+            fallbackSymbol: "app", supportedExtensions: ["swift"], opensDirectories: opensDirectories,
+            menuIconData: bitmap.representation(using: .png, properties: [:])!)
+    }
+    let folder = file.deletingLastPathComponent()
+    let original = viewer(red: 255, blue: 0)
+    let initial = MenuConfiguration(newFiles: [:], applications: ["Viewer": primary, "other": disabled],
+                                    applicationOptions: [original])
+    let first = MenuBuilder(configuration: initial)
+    let openMenu = first.makeOpenWithMenu(selectedURLs: [file], target: target)!
+    let oldItem = openMenu.items[0]
+    let oldIcon = oldItem.image!.tiffRepresentation!
+    let changed = MenuConfiguration(newFiles: [NewFileType.python.preferenceID: primary],
+                                    applications: initial.applications, applicationOptions: initial.applicationOptions)
+    let second = MenuBuilder(configuration: changed, previous: first)
+    let item = second.makeOpenWithMenu(selectedURLs: [file], target: target)!.items[0]
+    expect(second.makeCreateMenu(targetedURL: folder, target: target)?.items.first?.title
+           == NewFileType.python.menuTitle, "new-file changes take effect when reusing the application snapshot")
+    expect(item !== oldItem && item.tag == oldItem.tag && second.applicationPath(forTag: oldItem.tag) == original.path
+           && item.image != nil && item.image === oldItem.image,
+           "a new-file change reuses the prepared icon and tag, not the open menu item")
+
+    let blue = changed.merging(applicationOptions: [viewer(red: 0, blue: 255)])
+    let refreshed = MenuBuilder(configuration: blue, previous: second)
+    let newItem = refreshed.makeOpenWithMenu(selectedURLs: [file], target: target)!.items[0]
+    expect(newItem.image!.tiffRepresentation! != oldIcon && oldItem.image?.tiffRepresentation == oldIcon
+           && newItem.tag == oldItem.tag && refreshed.applicationPath(forTag: oldItem.tag) == original.path,
+           "an icon-only catalog change updates the new menu without changing the old tag or icon")
+    let both = blue.merging(applicationOptions: [viewer(red: 0, blue: 255, opensDirectories: true)])
+    let expanded = MenuBuilder(configuration: both, previous: refreshed)
+    expect(refreshed.makeOpenWithMenu(selectedURLs: [folder], target: target) == nil
+           && expanded.makeOpenWithMenu(selectedURLs: [folder], target: target)?.items.first?.tag == oldItem.tag,
+           "a capability-only change refreshes directory matching for the same app")
+
+    let off = MenuBuilder(configuration: MenuConfiguration(
+        newFiles: both.newFiles, applications: ["Viewer": disabled, "other": disabled],
+        applicationOptions: both.applicationOptions
+    ), previous: expanded)
+    expect(off.applicationPath(forTag: oldItem.tag) == nil
+           && off.makeOpenWithMenu(selectedURLs: [file], target: target) == nil,
+           "disabling an app invalidates its open item even with the same catalog")
+    let on = MenuBuilder(configuration: both, previous: off)
+    let reenabled = on.makeOpenWithMenu(selectedURLs: [file], target: target)!.items[0]
+    expect(on.applicationPath(forTag: oldItem.tag) == nil && on.applicationPath(forTag: reenabled.tag) == original.path,
+           "re-enabling the same app does not revive a stale tag")
+    let empty = MenuBuilder(configuration: blue.merging(applicationOptions: []), previous: on)
+    expect(empty.makeOpenWithMenu(selectedURLs: [file], target: target) == nil
+           && empty.applicationPath(forTag: reenabled.tag) == nil, "an explicit empty catalog clears the snapshot")
+    let fallback = MenuBuilder(configuration: blue.merging(applicationOptions: nil), previous: empty)
+    expect(fallback.makeOpenWithMenu(selectedURLs: [file], target: target) != nil,
+           "a missing catalog restores default apps instead of reusing an empty snapshot")
 }
