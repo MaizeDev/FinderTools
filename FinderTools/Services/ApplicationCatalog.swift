@@ -10,12 +10,13 @@ import Observation
 final class ApplicationCatalog {
     static let shared = ApplicationCatalog()
 
-    /// 回到前台时的自动刷新窗口：距上次刷新超过 5 分钟才刷新（C-07）。
+    /// 回到前台时的自动刷新窗口：距上次刷新满 5 分钟才刷新（C-07）。
     static let refreshInterval: TimeInterval = 300
 
     private var snapshot: FinderMenuPreferences.CatalogCache
     var applications: [ApplicationMenuOption] { snapshot.applications }
-    private(set) var isRefreshing = false
+    private var refreshStartedAt: Date?
+    var isRefreshing: Bool { refreshStartedAt != nil }
     private(set) var lastRefreshDate: Date?
 
     private var pendingRefresh = false
@@ -44,7 +45,7 @@ final class ApplicationCatalog {
             pendingRefresh = true
             return
         }
-        isRefreshing = true
+        refreshStartedAt = Date()
 
         Task {
             let refreshed = await Task.detached(priority: .userInitiated) {
@@ -57,7 +58,7 @@ final class ApplicationCatalog {
                 iconCache.removeAll()
             }
             lastRefreshDate = Date()
-            isRefreshing = false
+            refreshStartedAt = nil
             FinderMenuPreferences.updateApplications(snapshot)
 
             if pendingRefresh {
@@ -80,9 +81,15 @@ final class ApplicationCatalog {
         return icon
     }
 
-    private var needsRefresh: Bool {
-        guard let lastRefreshDate else { return true }
-        return Date().timeIntervalSince(lastRefreshDate) >= Self.refreshInterval
+    /// 激活时优先看本轮扫描的起点，避免因旧缓存过期而重复排队。
+    /// 若本轮本身已过期（例如跨越休眠），仍允许补扫；显式刷新不受此限制。
+    static func needsRefreshOnActivation(
+        lastRefreshDate: Date?,
+        refreshStartedAt: Date?,
+        now: Date
+    ) -> Bool {
+        guard let reference = refreshStartedAt ?? lastRefreshDate else { return true }
+        return now.timeIntervalSince(reference) >= refreshInterval
     }
 
     private func observeApplicationActivation() {
@@ -102,7 +109,11 @@ final class ApplicationCatalog {
     }
 
     private func applicationDidBecomeActive() {
-        guard needsRefresh else { return }
+        guard Self.needsRefreshOnActivation(
+            lastRefreshDate: lastRefreshDate,
+            refreshStartedAt: refreshStartedAt,
+            now: Date()
+        ) else { return }
         refresh()
     }
 }
