@@ -13,7 +13,7 @@ struct PermissionView: View {
             VStack(alignment: .leading, spacing: 24) {
                 PageHeader(
                     title: "扩展权限",
-                    subtitle: "管理访达扩展，以及 FinderTools 可以使用的文件夹。"
+                    subtitle: "管理访达扩展，以及 RightMenu 可以使用的文件夹。"
                 )
 
                 SettingsCard {
@@ -22,7 +22,7 @@ struct PermissionView: View {
                             symbol: isEnabled ? "checkmark.shield.fill" : "exclamationmark.shield.fill",
                             color: isEnabled ? .green : .orange,
                             title: isEnabled ? "访达扩展已启用" : "访达扩展尚未启用",
-                            detail: isEnabled ? "现在可以在访达中使用右键菜单。" : "请打开扩展管理并启用 FinderTools。"
+                            detail: isEnabled ? "现在可以在访达中使用右键菜单。" : "请打开扩展管理并启用 RightMenu。"
                         )
                     } trailing: {
                         Button("打开扩展管理") {
@@ -72,7 +72,7 @@ struct PermissionView: View {
 
                 InfoCard(
                     icon: "lock.shield",
-                    text: "右键菜单始终显示在访达中。第一次在某个位置使用新建、打开方式或终端时，FinderTools 会请求该文件夹的权限；只有已授权的文件夹及其子文件夹里的操作会被执行。你也可以在这里提前添加或移除常用位置，不需要授权整个个人目录。"
+                    text: "右键菜单始终显示在访达中。第一次在某个位置使用新建、打开方式或终端时，RightMenu 会请求该文件夹的权限；只有已授权的文件夹及其子文件夹里的操作会被执行。你也可以在这里提前添加或移除常用位置，不需要授权整个个人目录。"
                 )
 
                 Button("刷新状态") {
@@ -100,7 +100,7 @@ struct PermissionView: View {
             }
             Button("取消", role: .cancel) {}
         } message: { folder in
-            Text("移除“\(folder.displayName)”后，FinderTools 将无法在这个文件夹及其子文件夹中执行操作。")
+            Text("移除“\(folder.displayName)”后，RightMenu 将无法在这个文件夹及其子文件夹中执行操作。")
         }
     }
 
@@ -206,7 +206,7 @@ private struct EmptyFolderState: View {
             VStack(spacing: 4) {
                 Text("还没有授权文件夹")
                     .font(.body.weight(.semibold))
-                Text("右键菜单仍会显示在访达中。第一次在某个位置使用菜单功能时，FinderTools 会请求该文件夹的权限；你也可以现在提前添加常用位置（例如桌面或下载）。")
+                Text("右键菜单仍会显示在访达中。第一次在某个位置使用菜单功能时，RightMenu 会请求该文件夹的权限；你也可以现在提前添加常用位置（例如桌面或下载）。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

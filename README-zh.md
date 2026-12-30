@@ -1,8 +1,10 @@
-# FinderTools — Mac 鼠标右键菜单管理工具
+# 右键菜单 RightMenu — 访达右键菜单管理工具
 
-FinderTools 是一款简单、轻量的 **Mac 鼠标右键管理工具**，帮助你自定义 macOS Finder（访达）右键菜单。无需复杂设置，即可实现 Mac 右键新建文件、管理“打开方式”、快速在终端打开文件夹，并自由控制菜单项目显示在一级菜单或二级菜单。
+「右键菜单」（RightMenu）是 FinderTools 的新显示名称。项目、App 包文件名和已发布的安装包仍沿用 FinderTools。
 
-如果你正在寻找 Mac 右键菜单管理、Finder 右键菜单管理、Mac 右键新建文件或 Mac 打开方式管理工具，FinderTools 可以让日常办公和软件开发中的文件操作更快捷。
+RightMenu 是一款简单、轻量的 **Mac 鼠标右键管理工具**，帮助你自定义 macOS Finder（访达）右键菜单。无需复杂设置，即可实现 Mac 右键新建文件、管理“打开方式”、快速在终端打开文件夹，并自由控制菜单项目显示在一级菜单或二级菜单。
+
+如果你正在寻找 Mac 右键菜单管理、Finder 右键菜单管理、Mac 右键新建文件或 Mac 打开方式管理工具，RightMenu 可以让日常办公和软件开发中的文件操作更快捷。
 
 [Download the English README](README.md)
 

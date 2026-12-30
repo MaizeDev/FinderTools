@@ -65,7 +65,7 @@ enum LoginItemService {
         // kSMErrorInvalidSignature = 3（见 SDK 的 SMErrors.h），常见于代码签名不被系统接受。
         if nsError.domain == SMAppServiceErrorDomain, nsError.code == 3 {
             return ActionError(
-                userMessage: "登录项\(action)失败：系统认为本 App 的代码签名无效。FinderTools 没有使用开发者证书签名，可能无法注册登录项。可以把 App 放到“应用程序”文件夹后再试，或在“系统设置 → 通用 → 登录项”里手动添加；也可以每次手动打开 FinderTools。"
+                userMessage: "登录项\(action)失败：系统认为本 App 的代码签名无效。RightMenu 没有使用开发者证书签名，可能无法注册登录项。可以把 App 放到“应用程序”文件夹后再试，或在“系统设置 → 通用 → 登录项”里手动添加；也可以每次手动打开 RightMenu。"
             )
         }
         return ActionError(

@@ -47,7 +47,7 @@ struct LaunchAtLoginHintBar: View {
             Image(systemName: "info.circle.fill")
                 .foregroundStyle(.orange)
 
-            Text("右键菜单需要 FinderTools 保持运行。建议在“通用”里开启“登录时自动启动”。")
+            Text("右键菜单需要 RightMenu 保持运行。建议在“通用”里开启“登录时自动启动”。")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
 

@@ -1,8 +1,10 @@
-# FinderTools — macOS Finder Context Menu Manager
+# RightMenu — macOS Finder Context Menu Tool
 
-FinderTools is a simple, lightweight **macOS Finder context menu manager**. It helps you customize Finder's right-click menu without complicated setup: create new files, manage “Open With,” open folders in Terminal, and choose whether each item appears in the main menu or a submenu.
+RightMenu (右键菜单) is the new display name for FinderTools. The project, app bundle filename, and existing releases still use the FinderTools name.
 
-If you are looking for a Finder context menu manager, a tool for creating files from the right-click menu, or a way to manage “Open With,” FinderTools makes everyday file operations faster.
+RightMenu is a simple, lightweight **macOS Finder context menu manager**. It helps you customize Finder's right-click menu without complicated setup: create new files, manage “Open With,” open folders in Terminal, and choose whether each item appears in the main menu or a submenu.
+
+If you are looking for a Finder context menu manager, a tool for creating files from the right-click menu, or a way to manage “Open With,” RightMenu makes everyday file operations faster.
 
 [中文说明](README-zh.md)
 

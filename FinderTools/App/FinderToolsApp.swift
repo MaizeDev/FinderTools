@@ -75,7 +75,7 @@ struct FinderToolsApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup("FinderTools", id: "main") {
+        WindowGroup("RightMenu", id: "main") {
             ContentView()
                 .environment(ApplicationCatalog.shared)
         }

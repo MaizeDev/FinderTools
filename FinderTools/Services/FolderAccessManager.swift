@@ -36,7 +36,7 @@ final class FolderAccessManager {
     @discardableResult
     func chooseFolder(
         suggestedDirectory: URL? = nil,
-        title: String = "授权 FinderTools 使用文件夹",
+        title: String = "授权 RightMenu 使用文件夹",
         message: String = "只会授权你这次选择的文件夹。之后可以继续添加桌面、下载、文稿等其他位置。",
         prompt: String = "添加授权"
     ) -> URL? {

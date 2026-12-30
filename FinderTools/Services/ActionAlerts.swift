@@ -56,11 +56,11 @@ enum ActionAlerts {
             alert.alertStyle = .warning
             alert.messageText = "此位置不支持"
             alert.informativeText = """
-                FinderTools 不能在系统位置或无法授权的位置执行操作：
+                RightMenu 不能在系统位置或无法授权的位置执行操作：
 
                 \(targetsDescription(for: targetURLs))
 
-                请在其他文件夹中使用 FinderTools。
+                请在其他文件夹中使用 RightMenu。
                 """
             alert.addButton(withTitle: "好")
             alert.runModal()
@@ -74,7 +74,7 @@ enum ActionAlerts {
             alert.alertStyle = .warning
             alert.messageText = "这个文件夹不能授权"
             alert.informativeText = """
-                FinderTools 不能把以下位置选作授权文件夹：
+                RightMenu 不能把以下位置选作授权文件夹：
 
                 \(folderURL.path(percentEncoded: false))
 
@@ -149,13 +149,13 @@ enum ActionAlerts {
             需要访问：
             \(targetsDescription(for: targetURLs))
 
-            请选择一个包含以上项目的文件夹，然后点击“授权”。FinderTools 只会在已授权的文件夹及其子文件夹里执行操作。
+            请选择一个包含以上项目的文件夹，然后点击“授权”。RightMenu 只会在已授权的文件夹及其子文件夹里执行操作。
             """
         if targetURLs.contains(where: { AuthorizationLocationPolicy.isPersonalHomeDirectory($0) }) {
             message += """
 
 
-                注意：目标包含你的个人目录本身，授权后 FinderTools 将可以访问整个个人目录。建议改选更具体的位置（例如桌面、下载、文稿）。
+                注意：目标包含你的个人目录本身，授权后 RightMenu 将可以访问整个个人目录。建议改选更具体的位置（例如桌面、下载、文稿）。
                 """
         }
         return message

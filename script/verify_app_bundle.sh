@@ -24,6 +24,10 @@ assert_plist_string() {
 
 [[ -x "$contents/MacOS/FinderTools" ]] || fail "FinderTools executable is missing"
 [[ -x "$extension/MacOS/FinderToolsExtension" ]] || fail "Embedded Finder Sync executable is missing"
+assert_plist_string "$contents/Info.plist" CFBundleDisplayName RightMenu
+assert_plist_string "$extension/Info.plist" CFBundleDisplayName 'RightMenu Finder Extension'
+assert_plist_string "$contents/Resources/zh-Hans.lproj/InfoPlist.strings" CFBundleDisplayName '右键菜单'
+assert_plist_string "$extension/Resources/zh-Hans.lproj/InfoPlist.strings" CFBundleDisplayName '右键菜单访达扩展'
 assert_plist_string "$contents/Info.plist" CFBundleIdentifier com.wheat.FinderTools
 assert_plist_string "$extension/Info.plist" CFBundleIdentifier com.wheat.FinderTools.FinderToolsExtension
 assert_plist_string "$extension/Info.plist" NSExtension.NSExtensionPointIdentifier com.apple.FinderSync

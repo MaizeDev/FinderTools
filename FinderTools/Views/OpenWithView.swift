@@ -101,7 +101,7 @@ struct OpenWithView: View {
 
                 InfoCard(
                     icon: "info.circle",
-                    text: "启动 FinderTools 时会刷新软件能力并缓存小图标；主窗口重新活跃超过 5 分钟也会更新。你仍可随时点击“刷新”。"
+                    text: "启动 RightMenu 时会刷新软件能力并缓存小图标；主窗口重新活跃超过 5 分钟也会更新。你仍可随时点击“刷新”。"
                 )
             }
         }
