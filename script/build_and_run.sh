@@ -54,6 +54,7 @@ open_app() {
 case "$MODE" in
   --test|test)
     "$ROOT_DIR/script/tests/test_folder_authorization.sh"
+    "$ROOT_DIR/script/tests/test_menu_preferences.sh"
     "$ROOT_DIR/script/tests/test_extension_configuration.sh"
     "$ROOT_DIR/script/tests/test_new_file_menu.sh"
     printf 'Debug app and embedded Finder extension: %s\n' "$BUILT_APP"

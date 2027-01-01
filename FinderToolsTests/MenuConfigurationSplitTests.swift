@@ -1,6 +1,16 @@
 import XCTest
 @testable import FinderTools
 
+private final class MenuSettingsMemoryPreferences: UserDefaults, @unchecked Sendable {
+    var values: [String: Any] = [:]
+
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+    override func string(forKey key: String) -> String? { values[key] as? String }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func set(_ value: Bool, forKey key: String) { values[key] = value }
+}
+
 final class MenuConfigurationSplitTests: XCTestCase {
     private let application = ApplicationMenuOption(
         preferenceID: "vscode",
@@ -157,18 +167,38 @@ final class MenuConfigurationSplitTests: XCTestCase {
 
     @MainActor
     func testSyncKeepsDisabledFallbackWhenMissingFromHostCatalog() async throws {
-        let store = try XCTUnwrap(UserDefaults(suiteName: "com.wheat.FinderToolsTests.menu.\(UUID().uuidString)"))
+        let store = MenuSettingsMemoryPreferences()
         store.set(false, forKey: "menu.application.vscode.enabled")
         store.set("primary", forKey: "menu.application.vscode.placement")
         let settings = FinderMenuPreferences.applicationSettingsForSync([], store: store)
         let configuration = MenuConfiguration(newFiles: [:], applications: settings, applicationOptions: nil)
 
-        XCTAssertEqual(Set(settings.keys), ["vscode", "other"])
+        XCTAssertEqual(Set(settings.keys), Set(ApplicationMenuOption.defaults.map(\.preferenceID) + ["other"]))
         XCTAssertFalse(configuration.applicationSetting(for: application.id).isEnabled)
         let withCatalog = configuration.merging(applicationOptions: [application])
         XCTAssertEqual(
             withCatalog.applicationSetting(for: application.id),
             MenuItemSetting(isEnabled: false, placement: .primary)
+        )
+    }
+
+    @MainActor
+    func testSyncKeepsEnabledFallbackPlacementWhenMissingFromHostCatalog() async throws {
+        let store = MenuSettingsMemoryPreferences()
+        store.set(true, forKey: "menu.application.vscode.enabled")
+        store.set("primary", forKey: "menu.application.vscode.placement")
+        let settings = FinderMenuPreferences.applicationSettingsForSync([], store: store)
+        let payload = try JSONEncoder().encode(
+            MenuConfiguration(newFiles: [:], applications: settings, applicationOptions: nil)
+        )
+        let configuration = try JSONDecoder().decode(MenuConfiguration.self, from: payload)
+        let expected = MenuItemSetting(isEnabled: true, placement: .primary)
+
+        XCTAssertNil(configuration.applicationOptions)
+        XCTAssertEqual(configuration.applicationSetting(for: application.id), expected)
+        XCTAssertEqual(
+            configuration.merging(applicationOptions: [application]).applicationSetting(for: application.id),
+            expected
         )
     }
 

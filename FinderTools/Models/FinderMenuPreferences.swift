@@ -113,12 +113,12 @@ enum FinderMenuPreferences {
         )
 
         // 设置可能先于目录到达，扩展还在使用旧目录或兜底列表。即使本轮没扫到，
-        // 也要保留用户明确关闭的默认项；不把它们加入实际可打开的应用目录。
+        // 也要保留默认项的开关和菜单位置；不把它们加入实际可打开的应用目录。
         let missing = ApplicationMenuOption.defaults
             .filter { result[$0.preferenceID] == nil }
             .map { ($0.preferenceID, $0.isEnabledByDefault) }
         let fallbacks = settings(group: "application", defaults: missing, store: store)
-        for (id, setting) in fallbacks where !setting.isEnabled {
+        for (id, setting) in fallbacks {
             result[id] = setting
         }
         return result
