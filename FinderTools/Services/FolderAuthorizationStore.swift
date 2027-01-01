@@ -143,11 +143,14 @@ struct FolderAuthorizationStore {
         resolve: @MainActor (Data) -> BookmarkResolution? = Self.resolve
     ) -> Bool {
         let normalizedURL = url.standardizedFileURL
+        let isMigrating = needsMigration
         var records = readRecords(resolvingLegacyPaths: false)
         var replacementIndex: Int?
         for index in records.indices {
             let record = records[index]
             if let resolution = resolve(record.bookmarkData) {
+                // 添加新授权也可能触发旧格式迁移，保留其他授权已解析出的展示路径。
+                if isMigrating { records[index].lastKnownPath = resolution.url.path }
                 // 当前解析结果优先于历史路径，也优先于更早遇到的失效记录。
                 if PathContainment.areEquivalent(resolution.url, normalizedURL) { return false }
             } else if replacementIndex == nil, !record.lastKnownPath.isEmpty,

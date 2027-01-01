@@ -157,5 +157,20 @@ do {
     check(!first.pathsChanged && !second.pathsChanged, "refresh without rebuilt paths does not notify")
 }
 
+// Adding a folder during legacy migration retains paths for other valid grants.
+do {
+    let preferences = MemoryPreferences()
+    preferences.values["authorizedFolderBookmarks"] = [oldData, newData]
+    let store = FolderAuthorizationStore(defaults: preferences)
+    let addedData = Data([3])
+    check(store.saveAuthorization(for: moved, bookmarkData: addedData) { data in
+        data == oldData ? .init(url: work, isStale: false) : nil
+    }, "adding an authorization migrates legacy records")
+    let saved = store.storedRecords()
+    check(saved.map(\.bookmarkData) == [oldData, newData, addedData], "migration retains all existing bookmark bytes")
+    check(saved.map(\.lastKnownPath) == [work.path, "", moved.path], "migration retains resolved legacy paths for offline display")
+    check(preferences.values["authorizedFolderBookmarks"] as? [Data] == [oldData, newData], "migration leaves the legacy key intact")
+}
+
 print("Folder authorization checks: \(passed) passed, \(failed) failed")
 if failed > 0 { exit(1) }
