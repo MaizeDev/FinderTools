@@ -98,7 +98,7 @@ FinderTools 不会上传文件内容，也不包含账号、广告或数据收�
 2. 选择 `FinderTools` Scheme。
 3. 点击运行按钮进行编译。
 
-运行 `./script/build_and_run.sh` 会构建并打开 `.build/DerivedData` 中的 Debug App。`--build` 只构建不打开，`--test` 运行 Xcode 测试，以及隔离的扩展配置、“新建文件”和“使用软件打开”菜单检查，`--verify` 检查当前仓库构建的 App 进程是否已启动。也可分别运行 `./script/tests/test_extension_configuration.sh` 和 `./script/tests/test_new_file_menu.sh`；两者都不会启动访达或修改你的偏好设置。构建脚本不会覆盖已安装的 App、修改访达扩展设置或重启访达。
+运行 `./script/build_and_run.sh` 会构建并打开 `.build/DerivedData` 中的 Debug App。`--build` 只构建不打开，`--test` 运行 Xcode 测试，以及隔离的文件夹授权、扩展配置、“新建文件”和“使用软件打开”菜单检查，`--verify` 检查当前仓库构建的 App 进程是否已启动。也可分别运行 `./script/tests/test_folder_authorization.sh`、`./script/tests/test_extension_configuration.sh` 和 `./script/tests/test_new_file_menu.sh`；这些脚本都不会启动访达或修改你的偏好设置。构建脚本不会覆盖已安装的 App、修改访达扩展设置或重启访达。
 
 测试访达菜单时，请先退出其他 FinderTools 副本，再打开 Debug App，并在系统设置中启用它的访达扩展。随后用可丢弃的文件或文件夹验证菜单。构建通过或 `--verify` 成功，并不代表扩展已经启用或菜单已经验收。
 

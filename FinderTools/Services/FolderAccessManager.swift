@@ -71,24 +71,7 @@ final class FolderAccessManager {
 
             let normalizedURL = folderURL.standardizedFileURL
 
-            // 基于完整记录（含暂时不可用的记录）判断重复，而不是“解析成功的书签”。
-            // D-09：用统一的大小写/符号链接规则比较，避免同一文件夹因大小写差异重复授权。
-            var records = store.storedRecords()
-            let alreadyAuthorized = records.contains { record in
-                if PathContainment.areEquivalent(URL(fileURLWithPath: record.lastKnownPath), normalizedURL) {
-                    return true
-                }
-                guard let resolvedPath = store.resolvedPath(of: record.bookmarkData) else { return false }
-                return PathContainment.areEquivalent(URL(fileURLWithPath: resolvedPath), normalizedURL)
-            }
-
-            if !alreadyAuthorized {
-                records.append(StoredFolderAuthorization(
-                    id: UUID(),
-                    bookmarkData: bookmarkData,
-                    lastKnownPath: normalizedURL.path
-                ))
-                store.persist(records)
+            if store.saveAuthorization(for: normalizedURL, bookmarkData: bookmarkData) {
                 // 第 19 步：扩展不再用授权路径限制菜单；这里仍广播一次设置段，
                 // 让升级期间还在运行的旧扩展进程和回滚版本继续收到最新的授权变化。
                 FinderMenuPreferences.notifyExtension()

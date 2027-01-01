@@ -1,6 +1,16 @@
 import XCTest
 @testable import FinderTools
 
+private final class FolderAuthorizationMemoryPreferences: UserDefaults, @unchecked Sendable {
+    var values: [String: Any] = [:]
+
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func array(forKey key: String) -> [Any]? { values[key] as? [Any] }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func string(forKey key: String) -> String? { values[key] as? String }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+}
+
 final class FolderAuthorizationStoreTests: XCTestCase {
     private let entriesKey = "authorizedFolderEntries"
     private let legacyBookmarksKey = "authorizedFolderBookmarks"
@@ -8,7 +18,7 @@ final class FolderAuthorizationStoreTests: XCTestCase {
     private let legacyBookmark = Data([0x01])
 
     private func isolatedDefaults() throws -> UserDefaults {
-        try XCTUnwrap(UserDefaults(suiteName: "com.wheat.FinderToolsTests.authorization.\(UUID().uuidString)"))
+        FolderAuthorizationMemoryPreferences()
     }
 
     @MainActor
@@ -172,16 +182,70 @@ final class FolderAuthorizationStoreTests: XCTestCase {
             } rebuild: { _ in replacement }
 
             XCTAssertEqual(calls, [legacyBookmark, replacement])
-            // 与 authorizedFolderPaths 一致：回退 URL 未必保留目录的尾斜杠。
-            let expectedURL = newURL ?? URL(fileURLWithPath: old.path)
+            let expectedURL = newURL ?? old
             XCTAssertEqual(result.pathsChanged, old.path(percentEncoded: false) != expectedURL.path(percentEncoded: false))
             let folder = try XCTUnwrap(result.folders.first)
             XCTAssertEqual(folder.id, record.id)
-            XCTAssertEqual(folder.isAvailable, newURL != nil)
+            XCTAssertTrue(folder.isAvailable)
             XCTAssertEqual(folder.url, expectedURL)
             XCTAssertEqual(store.storedRecords(), [
-                StoredFolderAuthorization(id: record.id, bookmarkData: replacement, lastKnownPath: old.path)
+                StoredFolderAuthorization(
+                    id: record.id, bookmarkData: newURL == nil ? legacyBookmark : replacement,
+                    lastKnownPath: expectedURL.path
+                )
             ])
         }
+    }
+
+    @MainActor
+    func testReauthorizationReplacesUnavailableRecordInPlace() async throws {
+        let store = FolderAuthorizationStore(defaults: try isolatedDefaults())
+        let url = URL(fileURLWithPath: "/Work", isDirectory: true)
+        let record = StoredFolderAuthorization(id: UUID(), bookmarkData: legacyBookmark, lastKnownPath: url.path)
+        let replacement = Data([2])
+        store.persist([record])
+
+        XCTAssertTrue(store.saveAuthorization(for: url, bookmarkData: replacement, resolve: { _ in nil }))
+        XCTAssertEqual(store.storedRecords(), [
+            StoredFolderAuthorization(id: record.id, bookmarkData: replacement, lastKnownPath: url.path)
+        ])
+    }
+
+    @MainActor
+    func testValidAuthorizationWinsOverUnavailableHistoricalMatch() async throws {
+        let store = FolderAuthorizationStore(defaults: try isolatedDefaults())
+        let url = URL(fileURLWithPath: "/Work", isDirectory: true)
+        let unavailable = StoredFolderAuthorization(id: UUID(), bookmarkData: legacyBookmark, lastKnownPath: url.path)
+        let valid = StoredFolderAuthorization(id: UUID(), bookmarkData: Data([2]), lastKnownPath: "/Old")
+        for records in [[unavailable, valid], [valid, unavailable]] {
+            store.persist(records)
+            let changed = store.saveAuthorization(for: url, bookmarkData: Data([3])) { data in
+                data == valid.bookmarkData ? .init(url: url, isStale: false) : nil
+            }
+            XCTAssertFalse(changed)
+            XCTAssertEqual(store.storedRecords(), records)
+        }
+    }
+
+    @MainActor
+    func testReauthorizingOldPathPreservesBookmarkNowResolvingElsewhere() async throws {
+        let store = FolderAuthorizationStore(defaults: try isolatedDefaults())
+        let url = URL(fileURLWithPath: "/Work", isDirectory: true)
+        let moved = URL(fileURLWithPath: "/Moved", isDirectory: true)
+        let record = StoredFolderAuthorization(id: UUID(), bookmarkData: legacyBookmark, lastKnownPath: url.path)
+        let replacement = Data([2])
+        store.persist([record])
+        let changed = store.saveAuthorization(for: url, bookmarkData: replacement) { _ in
+            .init(url: moved, isStale: false)
+        }
+
+        XCTAssertTrue(changed)
+        let saved = store.storedRecords()
+        XCTAssertEqual(saved.count, 2)
+        XCTAssertEqual(saved.first, record)
+        let appended = try XCTUnwrap(saved.last)
+        XCTAssertNotEqual(appended.id, record.id)
+        XCTAssertEqual(appended.bookmarkData, replacement)
+        XCTAssertEqual(appended.lastKnownPath, url.path)
     }
 }

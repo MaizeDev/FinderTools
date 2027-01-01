@@ -98,16 +98,19 @@ struct FolderAuthorizationStore {
                 continue
             }
 
+            // 重建成功不代表新书签一定能解析；验证失败时保留本次仍可用的原授权。
+            guard let refreshed = resolve(data) else {
+                folders.append(folder(for: record, resolution: resolution))
+                continue
+            }
             records[index].bookmarkData = data
+            records[index].lastKnownPath = refreshed.url.path
             changed = true
-            let refreshed = folder(for: records[index], resolution: resolve(data))
-            folders.append(refreshed)
+            folders.append(folder(for: records[index], resolution: refreshed))
 
             // 未重建的条目前后有效路径相同。只需比较重建部分，仍保留排序和重复路径语义。
             pathsBeforeRebuild.append(resolution.url.path(percentEncoded: false))
-            if let url = refreshed.url {
-                pathsAfterRebuild.append(url.path(percentEncoded: false))
-            }
+            pathsAfterRebuild.append(refreshed.url.path(percentEncoded: false))
         }
 
         if changed {
@@ -131,6 +134,37 @@ struct FolderAuthorizationStore {
 
     func resolvedPath(of bookmarkData: Data) -> String? {
         Self.resolve(bookmarkData)?.url.path
+    }
+
+    /// 保存授权；返回是否更新了持久化记录，供调用方决定是否通知扩展。
+    func saveAuthorization(
+        for url: URL,
+        bookmarkData: Data,
+        resolve: @MainActor (Data) -> BookmarkResolution? = Self.resolve
+    ) -> Bool {
+        let normalizedURL = url.standardizedFileURL
+        var records = readRecords(resolvingLegacyPaths: false)
+        var replacementIndex: Int?
+        for index in records.indices {
+            let record = records[index]
+            if let resolution = resolve(record.bookmarkData) {
+                // 当前解析结果优先于历史路径，也优先于更早遇到的失效记录。
+                if PathContainment.areEquivalent(resolution.url, normalizedURL) { return false }
+            } else if replacementIndex == nil, !record.lastKnownPath.isEmpty,
+                      PathContainment.areEquivalent(URL(fileURLWithPath: record.lastKnownPath), normalizedURL) {
+                replacementIndex = index
+            }
+        }
+        if let index = replacementIndex {
+            records[index].bookmarkData = bookmarkData
+            records[index].lastKnownPath = normalizedURL.path
+        } else {
+            records.append(StoredFolderAuthorization(
+                id: UUID(), bookmarkData: bookmarkData, lastKnownPath: normalizedURL.path
+            ))
+        }
+        persist(records)
+        return true
     }
 
     /// 唯一的写入点。旧键保持不动，方便回退。
