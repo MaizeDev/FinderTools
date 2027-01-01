@@ -67,7 +67,7 @@ enum ActionAlerts {
         }
     }
 
-    /// 用户选中的文件夹本身属于不可授权的位置（`/`、`/Volumes`、`/Users`、`/Applications` 根）。
+    /// 所选文件夹位于系统子树，或是 `/`、`/Volumes`、`/Users`、`/Applications` 根。
     static func showUnsupportedAuthorizationFolder(_ folderURL: URL) {
         ForegroundPresentation.perform {
             let alert = NSAlert()

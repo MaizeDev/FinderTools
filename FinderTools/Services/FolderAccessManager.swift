@@ -54,7 +54,7 @@ final class FolderAccessManager {
 
         guard panel.runModal() == .OK, let folderURL = panel.url else { return nil }
 
-        // 第 19 步：根目录与根级系统位置不能选作授权文件夹。
+        // 第 19 步：系统子树与受限制的根级位置不能选作授权文件夹。
         // 这里只提示一次并结束，不再重新弹面板，避免出现循环。
         guard AuthorizationLocationPolicy.canAuthorizeFolder(folderURL) else {
             logger.notice("Rejected an authorization folder that cannot be authorized")

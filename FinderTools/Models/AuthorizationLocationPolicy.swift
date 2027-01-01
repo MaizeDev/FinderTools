@@ -6,7 +6,7 @@ import Foundation
 /// 先展开符号链接，再按目标卷的大小写规则逐段比较。
 ///
 /// 规则分两类：
-/// 1. `restrictedTargetSubtrees`：目标位于这些目录**及其子目录**时，不请求授权，直接提示“此位置不支持”。
+/// 1. `restrictedTargetSubtrees`：这些目录**及其子目录**不能授权；目标位于其中时直接提示“此位置不支持”。
 ///    系统目录里的操作不应该通过 FinderTools 授权完成。
 /// 2. `restrictedRootLocations`：这些“根级别”位置不能选作授权文件夹，本身也不能作为操作目标：
 ///    - 作为授权文件夹：会一次授权整块系统盘 / 所有磁盘 / 所有用户目录 / 整个 /Applications；
@@ -65,11 +65,7 @@ nonisolated enum AuthorizationLocationPolicy {
 
     /// 该文件夹能否被选作授权文件夹。只判断文件夹本身，不判断它是否已被授权。
     static func canAuthorizeFolder(_ folderURL: URL) -> Bool {
-        let canonicalFolder = PathContainment.canonicalURL(folderURL)
-        let components = canonicalFolder.pathComponents
-        return !restrictedFolders(restrictedRootLocations).contains {
-            $0.matches(canonicalFolder, components: components)
-        }
+        isTargetSupported(folderURL)
     }
 
     /// 目标是否就是个人目录本身：授权它等于授权整个个人目录，授权提示里要额外提醒。

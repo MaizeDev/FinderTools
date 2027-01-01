@@ -44,6 +44,27 @@ final class AuthorizationLocationPolicyTests: XCTestCase {
         // 只是名字前缀相同（/System-old），不是 /System 的子目录。
         let sibling = URL(fileURLWithPath: "/System-old", isDirectory: true)
         XCTAssertTrue(AuthorizationLocationPolicy.isTargetSupported(sibling))
+        XCTAssertTrue(AuthorizationLocationPolicy.canAuthorizeFolder(sibling))
+    }
+
+    func testRestrictedSystemFoldersCannotBeAuthorized() {
+        let unsupportedFolders = [
+            "/System", "/System/Applications",
+            "/Library", "/Library/Preferences",
+            "/usr", "/usr/local", "/bin", "/sbin",
+            "/private", "/private/tmp", "/private/var", "/private/etc",
+            "/dev", "/cores", "/Network",
+            "/tmp", "/var", "/var/log", "/etc"
+        ]
+
+        for path in unsupportedFolders {
+            XCTAssertFalse(
+                AuthorizationLocationPolicy.canAuthorizeFolder(
+                    URL(fileURLWithPath: path, isDirectory: true)
+                ),
+                "不应保存无法用于文件操作的位置授权：\(path)"
+            )
+        }
     }
 
     /// `/tmp`、`/var`、`/etc` 是 `/private/...` 的符号链接。
@@ -220,6 +241,12 @@ final class AuthorizationLocationPolicyTests: XCTestCase {
         )
         XCTAssertEqual(
             AuthorizationLocationPolicy.isTargetSupported(
+                URL(fileURLWithPath: "/SYSTEM/Applications", isDirectory: true)
+            ),
+            caseSensitive
+        )
+        XCTAssertEqual(
+            AuthorizationLocationPolicy.canAuthorizeFolder(
                 URL(fileURLWithPath: "/SYSTEM/Applications", isDirectory: true)
             ),
             caseSensitive
